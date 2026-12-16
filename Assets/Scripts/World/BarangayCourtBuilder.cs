@@ -25,7 +25,10 @@ namespace TeksMaster.World
 
         private readonly List<TextMesh> _storeTimerMeshes = new List<TextMesh>();
         private readonly List<Renderer> _storeRackCardRenderers = new List<Renderer>();
+        private readonly List<Bounds> _houseFootprints = new List<Bounds>();
         private static readonly Dictionary<string, Material> _houseUrpMatCache = new Dictionary<string, Material>();
+        private static Material _natureUrpMat;
+        private static Material _cloudUrpMat;
         private bool _built;
         private ShopManager _subscribedShop;
         private PlayerInventory _subscribedInventory;
@@ -35,6 +38,8 @@ namespace TeksMaster.World
         {
             Instance = null;
             _houseUrpMatCache.Clear();
+            _natureUrpMat = null;
+            _cloudUrpMat = null;
         }
 
         private void Awake()
@@ -247,7 +252,7 @@ namespace TeksMaster.World
 
         public void BuildWorldIfNeeded()
         {
-            const string versionMarker = "WorldVersion_V10";
+            const string versionMarker = "WorldVersion_V11";
             if (_built && CourtRoot != null && CourtRoot.Find(versionMarker) != null)
             {
                 // Verify materials aren't stale/missing shaders (prevents magenta screen when Reload Domain is disabled)
@@ -275,6 +280,7 @@ namespace TeksMaster.World
             StoreInteractionPoints.Clear();
             _storeTimerMeshes.Clear();
             _storeRackCardRenderers.Clear();
+            _houseFootprints.Clear();
 
             var rootGo = new GameObject("BarangayCourtWorld");
             CourtRoot = rootGo.transform;
@@ -291,8 +297,8 @@ namespace TeksMaster.World
             BuildTournamentArena();
             BuildAreaGates();
             BuildBarangayHousesAndUtilityPoles();
+            BuildNatureBackgroundAndHouseGrass();
             SpawnAllOpponents();
-            SpawnHiddenCollectibleCards();
 
             if (Application.isPlaying)
             {
@@ -301,7 +307,6 @@ namespace TeksMaster.World
 
             RefreshStoreDisplayCards();
             RefreshAreaGates();
-            RefreshHiddenCardStates();
         }
 
         public void RefreshAreaGates()
@@ -866,16 +871,17 @@ namespace TeksMaster.World
             CreateBox("EastPlazaLawn", zones, new Vector3(22.5f, -0.009f, 0f), new Vector3(14f, 0.02f, 18f), grassMat, false);
             CreateBox("EastPlazaPatio", zones, new Vector3(22.2f, 0.002f, 0f), new Vector3(10.5f, 0.02f, 12.5f), plazaTileMat, false);
 
-            // Player's House (Starter Home Landmark in Area 0, clear of spawn (24.8, 0, 5.2) & behind-house hidden card (27.5, 0.35, 9.6))
+            // Player's House (Enlarged Starter Home Landmark in Area 0, clear of spawn (24.8, 0, 5.2) & Gazebo (23.5, 0, 2.2))
             var playerHouse = new GameObject("PlayersHouse").transform;
             playerHouse.SetParent(zones, false);
-            playerHouse.position = new Vector3(27.5f, 0f, 6.2f);
-            if (SpawnHousePackModel(playerHouse, variantIndex: 2, targetWidth: 3.6f, targetDepth: 3.6f, targetMinHeight: 3.6f, targetMaxHeight: 4.4f, localYawOffset: -90f, addCollider: true))
+            playerHouse.position = new Vector3(28.6f, 0f, 7.6f);
+            _houseFootprints.Add(new Bounds(playerHouse.position, new Vector3(6.0f, 7.0f, 6.0f)));
+            if (SpawnHousePackModel(playerHouse, variantIndex: 2, targetWidth: 5.0f, targetDepth: 5.0f, targetMinHeight: 5.0f, targetMaxHeight: 6.2f, localYawOffset: -90f, addCollider: true))
             {
                 Material homeTrimMat = CardArtGenerator.CreateLitMaterial(new Color(0.20f, 0.48f, 0.66f), 0.22f);
                 var yardSign = new GameObject("PlayersHouseSign").transform;
                 yardSign.SetParent(playerHouse, false);
-                yardSign.localPosition = new Vector3(-2.05f, 0f, -1.35f);
+                yardSign.localPosition = new Vector3(-2.85f, 0f, -1.75f);
                 CreateCylinder("HomeSignPost", yardSign, new Vector3(0f, 0.85f, 0f), new Vector3(0.06f, 0.85f, 0.06f), woodMat, false);
                 CreateBox("HomeSignBg", yardSign, new Vector3(0f, 1.58f, 0f), new Vector3(0.08f, 0.46f, 1.48f), homeTrimMat, false);
                 var homeLabel = CreateWorldText("HomeSignText", yardSign, new Vector3(-0.06f, 1.58f, 0f), "MY HOUSE", 52, new Color(1.0f, 0.94f, 0.40f), 0.20f, 0.12f);
@@ -887,16 +893,16 @@ namespace TeksMaster.World
                 Material homeTrimMat = CardArtGenerator.CreateLitMaterial(new Color(0.20f, 0.48f, 0.66f), 0.22f);
                 Material homeDoorMat = CardArtGenerator.CreateLitMaterial(new Color(0.46f, 0.26f, 0.14f), 0.20f);
                 Material porchGlowMat = CardArtGenerator.CreateUnlitEmissiveMaterial(new Color(1.0f, 0.90f, 0.58f), 1.45f);
-                CreateBox("HomeBody", playerHouse, new Vector3(0f, 1.70f, 0f), new Vector3(3.4f, 3.4f, 3.4f), homeWallMat, true);
-                CreateBox("HomePorchStep", playerHouse, new Vector3(-1.90f, 0.12f, 0f), new Vector3(0.55f, 0.24f, 1.85f), plazaTileMat, true);
-                CreateBox("HomeDoor", playerHouse, new Vector3(-1.72f, 1.12f, 0f), new Vector3(0.08f, 1.95f, 1.05f), homeDoorMat, false);
-                CreateBox("HomeWindowFront", playerHouse, new Vector3(-1.72f, 2.25f, 1.05f), new Vector3(0.08f, 0.75f, 0.75f), homeTrimMat, false);
-                CreateBox("HomeWindowSouth", playerHouse, new Vector3(0f, 1.85f, -1.72f), new Vector3(1.15f, 0.85f, 0.08f), homeTrimMat, false);
-                CreateBox("HomeRoof", playerHouse, new Vector3(-0.12f, 3.56f, 0f), new Vector3(4.35f, 0.24f, 4.10f), roofMat, false);
-                CreateBox("HomeRoofPeak", playerHouse, new Vector3(0f, 3.92f, 0f), new Vector3(2.80f, 0.46f, 2.90f), roofMat, false);
-                CreateBox("HomePorchLamp", playerHouse, new Vector3(-1.82f, 2.42f, 0f), new Vector3(0.18f, 0.18f, 0.18f), porchGlowMat, false);
-                CreateBox("HomeSignBg", playerHouse, new Vector3(-1.76f, 2.95f, 0f), new Vector3(0.10f, 0.52f, 2.15f), homeTrimMat, false);
-                var homeLabel = CreateWorldText("HomeSignText", playerHouse, new Vector3(-1.83f, 2.95f, 0f), "MY HOUSE", 52, new Color(1.0f, 0.94f, 0.40f), 0.20f, 0.13f);
+                CreateBox("HomeBody", playerHouse, new Vector3(0f, 2.40f, 0f), new Vector3(4.8f, 4.8f, 4.8f), homeWallMat, true);
+                CreateBox("HomePorchStep", playerHouse, new Vector3(-2.65f, 0.14f, 0f), new Vector3(0.75f, 0.28f, 2.45f), plazaTileMat, true);
+                CreateBox("HomeDoor", playerHouse, new Vector3(-2.42f, 1.40f, 0f), new Vector3(0.08f, 2.65f, 1.35f), homeDoorMat, false);
+                CreateBox("HomeWindowFront", playerHouse, new Vector3(-2.42f, 3.05f, 1.45f), new Vector3(0.08f, 1.0f, 1.0f), homeTrimMat, false);
+                CreateBox("HomeWindowSouth", playerHouse, new Vector3(0f, 2.55f, -2.42f), new Vector3(1.55f, 1.15f, 0.08f), homeTrimMat, false);
+                CreateBox("HomeRoof", playerHouse, new Vector3(-0.15f, 4.98f, 0f), new Vector3(6.05f, 0.32f, 5.75f), roofMat, false);
+                CreateBox("HomeRoofPeak", playerHouse, new Vector3(0f, 5.46f, 0f), new Vector3(3.90f, 0.64f, 4.05f), roofMat, false);
+                CreateBox("HomePorchLamp", playerHouse, new Vector3(-2.55f, 3.35f, 0f), new Vector3(0.24f, 0.24f, 0.24f), porchGlowMat, false);
+                CreateBox("HomeSignBg", playerHouse, new Vector3(-2.46f, 4.05f, 0f), new Vector3(0.10f, 0.65f, 2.65f), homeTrimMat, false);
+                var homeLabel = CreateWorldText("HomeSignText", playerHouse, new Vector3(-2.54f, 4.05f, 0f), "MY HOUSE", 52, new Color(1.0f, 0.94f, 0.40f), 0.20f, 0.14f);
                 homeLabel.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             }
 
@@ -1103,52 +1109,50 @@ namespace TeksMaster.World
             int houseIndex = 0;
 
             // North Perimeter Row 1 (yaw = 0 -> front faces South toward court, positioned cleanly north of BoundaryNorth z = 12.2)
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-42.6f, 0f, 15.2f), 0f, false, variantOverride: 2, targetWidth: 4.6f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-36.0f, 0f, 15.0f), 0f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.3f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-29.2f, 0f, 15.0f), 0f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 3.8f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-23.0f, 0f, 15.0f), 0f, false, variantOverride: 0, targetWidth: 4.8f, targetDepth: 4.4f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-16.0f, 0f, 15.0f), 0f, false, variantOverride: 2, targetWidth: 4.4f, targetDepth: 4.4f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-9.5f, 0f, 15.2f), 0f, false, variantOverride: 0, targetWidth: 4.8f, targetDepth: 4.4f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-2.5f, 0f, 15.0f), 0f, false, variantOverride: 2, targetWidth: 4.4f, targetDepth: 4.4f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(3.2f, 0f, 15.8f), 0f, false, variantOverride: 0, targetWidth: 4.8f, targetDepth: 4.4f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(9.8f, 0f, 15.0f), 0f, false, variantOverride: 2, targetWidth: 4.4f, targetDepth: 4.4f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(16.8f, 0f, 15.0f), 0f, false, variantOverride: 0, targetWidth: 4.8f, targetDepth: 4.4f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(23.4f, 0f, 15.0f), 0f, false, variantOverride: 2, targetWidth: 4.4f, targetDepth: 4.4f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(29.8f, 0f, 15.0f), 0f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 3.8f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(36.4f, 0f, 15.0f), 0f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.3f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(43.0f, 0f, 15.2f), 0f, false, variantOverride: 2, targetWidth: 4.6f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-44.0f, 0f, 16.6f), 0f, false, variantOverride: 2, targetWidth: 4.6f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-36.4f, 0f, 16.4f), 0f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.3f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-28.4f, 0f, 16.5f), 0f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 3.8f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-20.4f, 0f, 16.4f), 0f, false, variantOverride: 0, targetWidth: 4.8f, targetDepth: 4.4f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-12.6f, 0f, 16.5f), 0f, false, variantOverride: 2, targetWidth: 4.4f, targetDepth: 4.4f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-5.0f, 0f, 16.6f), 0f, false, variantOverride: 0, targetWidth: 4.8f, targetDepth: 4.4f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(2.8f, 0f, 17.2f), 0f, false, variantOverride: 2, targetWidth: 4.4f, targetDepth: 4.4f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(10.6f, 0f, 16.5f), 0f, false, variantOverride: 0, targetWidth: 4.8f, targetDepth: 4.4f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(18.4f, 0f, 16.5f), 0f, false, variantOverride: 2, targetWidth: 4.4f, targetDepth: 4.4f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(26.2f, 0f, 16.5f), 0f, false, variantOverride: 0, targetWidth: 4.8f, targetDepth: 4.4f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(34.0f, 0f, 16.5f), 0f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 3.8f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(42.2f, 0f, 16.6f), 0f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.3f);
 
-            // North Outer Neighborhood Row 2 (z ~ 22.8, leaving Z in [27, 53] clear for outer mountains)
-            for (int i = 0; i < 13; i++)
+            // North Outer Neighborhood Row 2 (z ~ 25.6, leaving Z in [30, 53] clear for outer hills & trees)
+            for (int i = 0; i < 12; i++)
             {
-                float x = -42.5f + i * 7.15f;
+                float x = -43.5f + i * 7.9f;
                 int v = (i + 1) % 3;
                 float w = (v == 1) ? 5.6f : 4.6f;
-                BuildBarangayHouse(backdrop, houseIndex++, new Vector3(x, 0f, 22.8f + (i % 2) * 0.4f), 0f, false, variantOverride: v, targetWidth: w, targetDepth: 4.2f);
+                BuildBarangayHouse(backdrop, houseIndex++, new Vector3(x, 0f, 25.6f + (i % 2) * 0.5f), 0f, false, variantOverride: v, targetWidth: w, targetDepth: 4.2f);
             }
 
-            // West & East North-of-Road Perimeter Rows (leaving X < -46 and X > +46 clear for outer mountains)
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-34.2f, 0f, 9.6f), -90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.1f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-34.2f, 0f, 2.8f), -90f, false, variantOverride: 1, targetWidth: 6.4f, targetDepth: 4.0f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-34.2f, 0f, -4.8f), -90f, false, variantOverride: 0, targetWidth: 5.2f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-42.2f, 0f, 8.6f), -90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-42.2f, 0f, 1.4f), -90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-42.2f, 0f, -5.8f), -90f, false, variantOverride: 1, targetWidth: 6.0f, targetDepth: 4.0f);
+            // West & East North-of-Road Perimeter Rows (leaving X < -48 and X > +48 clear for outer hills & trees)
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-36.0f, 0f, 10.2f), -90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.1f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-36.0f, 0f, 2.2f), -90f, false, variantOverride: 1, targetWidth: 6.2f, targetDepth: 4.0f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-36.0f, 0f, -5.8f), -90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-45.2f, 0f, 9.6f), -90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-45.2f, 0f, 1.6f), -90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-45.2f, 0f, -6.2f), -90f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 4.0f);
 
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(35.0f, 0f, 9.6f), 90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.1f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(35.0f, 0f, 2.8f), 90f, false, variantOverride: 0, targetWidth: 5.2f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(35.0f, 0f, -5.4f), 90f, false, variantOverride: 1, targetWidth: 6.4f, targetDepth: 4.0f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(43.0f, 0f, 8.6f), 90f, false, variantOverride: 1, targetWidth: 6.0f, targetDepth: 4.0f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(43.0f, 0f, 1.4f), 90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(43.0f, 0f, -5.8f), 90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(36.8f, 0f, 10.2f), 90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.1f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(36.8f, 0f, 2.2f), 90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(36.8f, 0f, -5.8f), 90f, false, variantOverride: 1, targetWidth: 6.2f, targetDepth: 4.0f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(46.0f, 0f, 9.6f), 90f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 4.0f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(46.0f, 0f, 1.6f), 90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(46.0f, 0f, -6.2f), 90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
 
             // South Highway Residential Row (yaw = 180 -> front doors face North toward Kalye Highway, solid BoxColliders)
             Vector3[] southHighwayRow = {
-                new Vector3(-11.2f, 0f, -23.6f),
-                new Vector3(-5.2f, 0f, -24.0f),
-                new Vector3(0.8f, 0f, -23.6f),
-                new Vector3(6.8f, 0f, -24.0f),
-                new Vector3(11.8f, 0f, -23.6f)
+                new Vector3(-13.2f, 0f, -24.6f),
+                new Vector3(-6.6f, 0f, -24.9f),
+                new Vector3(0.0f, 0f, -24.6f),
+                new Vector3(6.6f, 0f, -24.9f),
+                new Vector3(13.2f, 0f, -24.6f)
             };
             for (int i = 0; i < southHighwayRow.Length; i++)
             {
@@ -1159,10 +1163,10 @@ namespace TeksMaster.World
 
             // South Backdrop Row (yaw = 180, non-colliding depth skyline showcasing all 3 house models)
             Vector3[] southBackdropRow = {
-                new Vector3(-9.5f, 0f, -31.8f),
-                new Vector3(-2.5f, 0f, -32.2f),
-                new Vector3(4.5f, 0f, -31.8f),
-                new Vector3(10.5f, 0f, -32.2f)
+                new Vector3(-11.0f, 0f, -34.2f),
+                new Vector3(-3.6f, 0f, -34.6f),
+                new Vector3(3.8f, 0f, -34.2f),
+                new Vector3(11.2f, 0f, -34.6f)
             };
             int[] southBackVariants = { 1, 0, 2, 1 };
             for (int i = 0; i < southBackdropRow.Length; i++)
@@ -1173,31 +1177,31 @@ namespace TeksMaster.World
             }
 
             // West & East South-of-Road Perimeter Rows
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-34.2f, 0f, -23.2f), -90f, false, variantOverride: 2, targetWidth: 4.6f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-34.2f, 0f, -30.2f), -90f, false, variantOverride: 0, targetWidth: 5.2f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-34.2f, 0f, -36.6f), -90f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 4.0f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-42.2f, 0f, -23.2f), -90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-42.2f, 0f, -30.2f), -90f, false, variantOverride: 1, targetWidth: 6.0f, targetDepth: 4.0f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-42.2f, 0f, -36.6f), -90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-36.0f, 0f, -24.2f), -90f, false, variantOverride: 2, targetWidth: 4.6f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-36.0f, 0f, -31.8f), -90f, false, variantOverride: 0, targetWidth: 5.2f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-36.0f, 0f, -39.4f), -90f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 4.0f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-45.2f, 0f, -24.2f), -90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-45.2f, 0f, -31.8f), -90f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 4.0f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(-45.2f, 0f, -39.4f), -90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.2f);
 
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(35.2f, 0f, -23.2f), 90f, false, variantOverride: 2, targetWidth: 4.6f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(35.2f, 0f, -30.2f), 90f, false, variantOverride: 1, targetWidth: 6.0f, targetDepth: 4.0f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(35.2f, 0f, -36.6f), 90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(43.0f, 0f, -23.2f), 90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(43.0f, 0f, -30.2f), 90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.2f);
-            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(43.0f, 0f, -36.6f), 90f, false, variantOverride: 1, targetWidth: 6.0f, targetDepth: 4.0f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(36.8f, 0f, -24.2f), 90f, false, variantOverride: 2, targetWidth: 4.6f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(36.8f, 0f, -31.8f), 90f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 4.0f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(36.8f, 0f, -39.4f), 90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(46.0f, 0f, -24.2f), 90f, false, variantOverride: 0, targetWidth: 5.0f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(46.0f, 0f, -31.8f), 90f, false, variantOverride: 2, targetWidth: 4.8f, targetDepth: 4.2f);
+            BuildBarangayHouse(backdrop, houseIndex++, new Vector3(46.0f, 0f, -39.4f), 90f, false, variantOverride: 1, targetWidth: 5.8f, targetDepth: 4.0f);
 
-            // South Outer Neighborhood Rows 1 & 2 (z ~ -41.6 & -49.0, leaving Z in [-77, -53] clear for outer mountains)
-            for (int i = 0; i < 13; i++)
+            // South Outer Neighborhood Rows 1 & 2 (z ~ -44.2 & -53.0, leaving Z in [-77, -57] clear for outer hills & trees)
+            for (int i = 0; i < 12; i++)
             {
-                float x = -42.5f + i * 7.15f;
+                float x = -43.5f + i * 7.9f;
                 int v1 = i % 3;
                 float w1 = (v1 == 1) ? 5.6f : 4.6f;
-                BuildBarangayHouse(backdrop, houseIndex++, new Vector3(x, 0f, -41.6f - (i % 2) * 0.4f), 180f, false, variantOverride: v1, targetWidth: w1, targetDepth: 4.2f);
+                BuildBarangayHouse(backdrop, houseIndex++, new Vector3(x, 0f, -44.2f - (i % 2) * 0.5f), 180f, false, variantOverride: v1, targetWidth: w1, targetDepth: 4.2f);
 
                 int v2 = (i + 2) % 3;
                 float w2 = (v2 == 1) ? 5.6f : 4.6f;
-                BuildBarangayHouse(backdrop, houseIndex++, new Vector3(x, 0f, -49.0f - (i % 2) * 0.4f), 180f, false, variantOverride: v2, targetWidth: w2, targetDepth: 4.2f);
+                BuildBarangayHouse(backdrop, houseIndex++, new Vector3(x, 0f, -53.0f - (i % 2) * 0.5f), 180f, false, variantOverride: v2, targetWidth: w2, targetDepth: 4.2f);
             }
 
             // Wooden Meralco Utility Poles & Overhead Power Lines
@@ -1257,24 +1261,326 @@ namespace TeksMaster.World
             house.position = pos;
             house.rotation = Quaternion.Euler(0f, yaw, 0f);
 
+            float enlargedWidth = targetWidth * 1.40f;
+            float enlargedDepth = targetDepth * 1.40f;
+
+            bool rotatedSideways = Mathf.Abs(Mathf.Sin(yaw * Mathf.Deg2Rad)) > 0.5f;
+            float worldW = rotatedSideways ? enlargedDepth : enlargedWidth;
+            float worldD = rotatedSideways ? enlargedWidth : enlargedDepth;
+            _houseFootprints.Add(new Bounds(pos, new Vector3(worldW + 0.8f, 8f, worldD + 0.8f)));
+
             int variant = variantOverride ?? (index % 3);
-            if (SpawnHousePackModel(house, variant, targetWidth, targetDepth, targetMinHeight: 3.6f, targetMaxHeight: 5.4f, localYawOffset: 180f, addCollider: keepCollider))
+            if (SpawnHousePackModel(house, variant, enlargedWidth, enlargedDepth, targetMinHeight: 5.0f, targetMaxHeight: 7.4f, localYawOffset: 180f, addCollider: keepCollider))
             {
                 return;
             }
 
             // Defensive procedural fallback if house catalog asset has not been imported yet
-            float hHeight = 4.2f + (index % 3) * 1.2f;
-            float hWidth = 4.6f + (index % 2) * 0.9f;
+            float hHeight = 5.8f + (index % 3) * 1.6f;
+            float hWidth = 6.4f + (index % 2) * 1.2f;
             Material wallMat = CardArtGenerator.CreateLitMaterial(new Color(0.84f, 0.72f, 0.54f), 0.1f);
             Material tinRoofMat = CardArtGenerator.CreateLitMaterial(new Color(0.56f, 0.38f, 0.30f), 0.25f, 0.25f);
             Material windowMat = CardArtGenerator.CreateLitMaterial(new Color(0.18f, 0.22f, 0.28f), 0.4f);
 
-            CreateBox("Walls", house, new Vector3(0f, hHeight * 0.5f, 0f), new Vector3(hWidth, hHeight, 4.4f), wallMat, keepCollider);
-            var roof = CreateBox("Roof", house, new Vector3(0f, hHeight + 0.3f, 0f), new Vector3(hWidth + 0.7f, 0.25f, 5.1f), tinRoofMat, false);
+            CreateBox("Walls", house, new Vector3(0f, hHeight * 0.5f, 0f), new Vector3(hWidth, hHeight, 6.0f), wallMat, keepCollider);
+            var roof = CreateBox("Roof", house, new Vector3(0f, hHeight + 0.35f, 0f), new Vector3(hWidth + 0.9f, 0.30f, 6.8f), tinRoofMat, false);
             roof.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
-            CreateBox("Win1", house, new Vector3(-1.1f, hHeight * 0.65f, -2.23f), new Vector3(0.95f, 0.85f, 0.08f), windowMat, false);
-            CreateBox("Win2", house, new Vector3(1.1f, hHeight * 0.65f, -2.23f), new Vector3(0.95f, 0.85f, 0.08f), windowMat, false);
+            CreateBox("Win1", house, new Vector3(-1.45f, hHeight * 0.65f, -3.05f), new Vector3(1.25f, 1.15f, 0.08f), windowMat, false);
+            CreateBox("Win2", house, new Vector3(1.45f, hHeight * 0.65f, -3.05f), new Vector3(1.25f, 1.15f, 0.08f), windowMat, false);
+        }
+
+        private bool IsNearAnyHouse(Vector3 pos, float padding)
+        {
+            for (int i = 0; i < _houseFootprints.Count; i++)
+            {
+                Bounds b = _houseFootprints[i];
+                if (pos.x >= b.min.x - padding && pos.x <= b.max.x + padding &&
+                    pos.z >= b.min.z - padding && pos.z <= b.max.z + padding)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool IsOnCementOrRoad(Vector3 pos, float margin)
+        {
+            // Kalye Road & sidewalks
+            if (pos.z >= -21.5f - margin && pos.z <= -8.4f + margin) return true;
+            // Basketball Court & North/South aprons
+            if (pos.x >= -15.0f - margin && pos.x <= 15.0f + margin &&
+                pos.z >= -11.5f - margin && pos.z <= 12.8f + margin) return true;
+            // East Plaza Patio (center (22.2, 0), size 10.5 x 12.5)
+            if (pos.x >= 16.2f - margin && pos.x <= 28.2f + margin &&
+                pos.z >= -7.2f - margin && pos.z <= 7.2f + margin) return true;
+            // West Old Neighborhood / Tambayan Pad
+            if (pos.x >= -32.5f - margin && pos.x <= -14.0f + margin &&
+                pos.z >= -9.0f - margin && pos.z <= 12.8f + margin) return true;
+            // Tournament Arena (entire fenced concrete pad)
+            if (pos.x >= -32.5f - margin && pos.x <= -14.0f + margin &&
+                pos.z >= -39.0f - margin && pos.z <= -20.5f + margin) return true;
+            // Fiesta Arena (entire fenced concrete pad)
+            if (pos.x >= 14.0f - margin && pos.x <= 33.0f + margin &&
+                pos.z >= -39.0f - margin && pos.z <= -20.5f + margin) return true;
+            return false;
+        }
+
+        private void BuildNatureBackgroundAndHouseGrass()
+        {
+            var natureRoot = new GameObject("BarangayNatureAndBackground").transform;
+            natureRoot.SetParent(CourtRoot, false);
+
+            Material natureMat = GetOrCreateNatureMaterial();
+            Material cloudMat = GetOrCreateCloudMaterial();
+
+            // 1. Grass Ground Terrain patches in the House Areas (never placed on Road or concrete pads)
+            (Vector3 pos, Vector3 size, float yaw, int variant)[] houseGrassPatches = {
+                // East Player's House yard & East houses (cleanly outside EastPlazaPatio x <= 27.45)
+                (new Vector3(30.8f, -0.02f, 8.6f), new Vector3(6.2f, 0.08f, 7.2f), 0f, 0),
+                (new Vector3(41.2f, -0.02f, 2.0f), new Vector3(16.0f, 0.12f, 20.0f), 90f, 1),
+                (new Vector3(41.2f, -0.02f, -31.5f), new Vector3(16.0f, 0.12f, 22.0f), 90f, 0),
+                // West houses
+                (new Vector3(-40.8f, -0.02f, 2.0f), new Vector3(16.0f, 0.12f, 20.0f), 90f, 1),
+                (new Vector3(-40.8f, -0.02f, -31.5f), new Vector3(16.0f, 0.12f, 22.0f), 90f, 0),
+                // North house rows (z = 13 .. 29)
+                (new Vector3(-36.0f, -0.02f, 21.0f), new Vector3(24.0f, 0.12f, 16.5f), 0f, 0),
+                (new Vector3(-12.0f, -0.02f, 21.0f), new Vector3(24.0f, 0.12f, 16.5f), 180f, 1),
+                (new Vector3(12.0f, -0.02f, 21.0f), new Vector3(24.0f, 0.12f, 16.5f), 0f, 0),
+                (new Vector3(36.0f, -0.02f, 21.0f), new Vector3(24.0f, 0.12f, 16.5f), 180f, 1),
+                // South residential house rows (z = -56 .. -21, clear of Fiesta/Tournament concrete pads)
+                (new Vector3(0.0f, -0.02f, -29.5f), new Vector3(27.2f, 0.10f, 16.5f), 0f, 0),
+                (new Vector3(-36.0f, -0.02f, -48.5f), new Vector3(24.0f, 0.12f, 17.5f), 180f, 1),
+                (new Vector3(-12.0f, -0.02f, -48.5f), new Vector3(24.0f, 0.12f, 17.5f), 0f, 0),
+                (new Vector3(12.0f, -0.02f, -48.5f), new Vector3(24.0f, 0.12f, 17.5f), 180f, 1),
+                (new Vector3(36.0f, -0.02f, -48.5f), new Vector3(24.0f, 0.12f, 17.5f), 0f, 0)
+            };
+
+            for (int i = 0; i < houseGrassPatches.Length; i++)
+            {
+                var p = houseGrassPatches[i];
+                var prefab = TeksNatureCatalog.LoadGrassGround(p.variant);
+                SpawnNaturePrefab(prefab, natureRoot, p.pos, p.yaw, p.size, natureMat);
+            }
+
+            // 2. Surrounding Background Hills around all edges EXCEPT the Kalye Road corridor (z in [-21.5, -9.5])
+            var hillSpots = new List<(Vector3 pos, Vector3 size, float yaw, int variant)>();
+            for (int i = 0; i < 6; i++)
+            {
+                float x = -55f + i * 22f;
+                hillSpots.Add((new Vector3(x, -0.05f, 42.5f + (i % 2) * 3.5f), new Vector3(26f, 10f + (i % 2) * 3.5f, 20f), (i * 47f) % 360f, i % 2));
+                hillSpots.Add((new Vector3(x, -0.05f, -66.5f - (i % 2) * 3.0f), new Vector3(26f, 10.5f + (i % 2) * 3.0f, 20f), (i * 63f) % 360f, (i + 1) % 2));
+            }
+            float[] sideHillZ = { 26f, 6f, -32f, -52f };
+            for (int i = 0; i < sideHillZ.Length; i++)
+            {
+                float z = sideHillZ[i];
+                if (z >= -21.5f && z <= -9.5f) continue;
+                hillSpots.Add((new Vector3(-58.5f - (i % 2) * 2.5f, -0.05f, z), new Vector3(20f, 9.5f + (i % 2) * 3.0f, 24f), 90f + i * 25f, i % 2));
+                hillSpots.Add((new Vector3(58.5f + (i % 2) * 2.5f, -0.05f, z), new Vector3(20f, 9.5f + ((i + 1) % 2) * 3.0f, 24f), -90f + i * 25f, (i + 1) % 2));
+            }
+            for (int i = 0; i < hillSpots.Count; i++)
+            {
+                var h = hillSpots[i];
+                SpawnNaturePrefab(TeksNatureCatalog.LoadHill(h.variant), natureRoot, h.pos, h.yaw, h.size, natureMat);
+            }
+
+            // 3. Trees, Bushes & Yard Flora around the area (strictly outside Road, Cement Pads, and House Footprints; zero spiky stones)
+            var rng = new System.Random(4207);
+            int treeIdx = 0;
+
+            void TrySpawnPerimeterTree(Vector3 p)
+            {
+                if (IsOnCementOrRoad(p, 2.5f) || IsNearAnyHouse(p, 4.2f)) return;
+                float treeHeight = 6.2f + (float)rng.NextDouble() * 3.2f;
+                SpawnNaturePrefab(
+                    TeksNatureCatalog.LoadTree(treeIdx),
+                    natureRoot,
+                    p,
+                    (float)rng.NextDouble() * 360f,
+                    new Vector3(treeHeight, treeHeight, treeHeight),
+                    natureMat,
+                    preserveAspect: true
+                );
+
+                if (treeIdx % 2 == 0)
+                {
+                    float bx = p.x + ((float)rng.NextDouble() - 0.5f) * 3.0f;
+                    float bz = p.z + ((float)rng.NextDouble() - 0.5f) * 3.0f;
+                    Vector3 bp = new Vector3(bx, 0f, bz);
+                    if (!IsOnCementOrRoad(bp, 1.4f) && !IsNearAnyHouse(bp, 2.0f))
+                    {
+                        float bScale = 1.4f + (float)rng.NextDouble() * 0.9f;
+                        SpawnNaturePrefab(
+                            TeksNatureCatalog.LoadBush(treeIdx),
+                            natureRoot,
+                            bp,
+                            (float)rng.NextDouble() * 360f,
+                            new Vector3(bScale, bScale, bScale),
+                            natureMat,
+                            preserveAspect: true
+                        );
+                    }
+                }
+                treeIdx++;
+            }
+
+            // Rectangular outer forest perimeter cleanly outside all houses
+            for (int i = 0; i < 18; i++)
+            {
+                float x = Mathf.Lerp(-55f, 55f, i / 17f) + ((float)rng.NextDouble() - 0.5f) * 2.2f;
+                float northZ = 33.8f + (float)rng.NextDouble() * 7.2f;
+                float southZ = -65.5f + (float)rng.NextDouble() * 5.8f;
+                TrySpawnPerimeterTree(new Vector3(x, 0f, northZ));
+                TrySpawnPerimeterTree(new Vector3(x, 0f, southZ));
+            }
+            for (int i = 0; i < 16; i++)
+            {
+                float z = Mathf.Lerp(-57.5f, 33.5f, i / 15f) + ((float)rng.NextDouble() - 0.5f) * 2.0f;
+                if (z >= -22.0f && z <= -8.5f) continue;
+                float westX = -58.5f + (float)rng.NextDouble() * 5.8f;
+                float eastX = 53.0f + (float)rng.NextDouble() * 5.8f;
+                TrySpawnPerimeterTree(new Vector3(westX, 0f, z));
+                TrySpawnPerimeterTree(new Vector3(eastX, 0f, z));
+            }
+
+            // Extra trees along North & South greenbelts strictly clear of houses & cement
+            for (int i = 0; i < 16; i++)
+            {
+                float x = -45f + i * 6.0f;
+                float northZ = 34.0f + (float)rng.NextDouble() * 4.5f;
+                float southZ = -63.5f + (float)rng.NextDouble() * 4.0f;
+                TrySpawnPerimeterTree(new Vector3(x, 0f, northZ));
+                TrySpawnPerimeterTree(new Vector3(x + 2.5f, 0f, southZ));
+            }
+
+            // Small nature bushes & flowers strictly inside true grass yards & outer greenbelts (never on cement)
+            Vector3[] yardAccentCenters = {
+                new Vector3(31.2f, 0f, 11.4f),
+                new Vector3(31.4f, 0f, 3.6f),
+                new Vector3(-9.8f, 0f, -29.2f),
+                new Vector3(0.0f, 0f, -29.6f),
+                new Vector3(9.8f, 0f, -29.2f),
+                new Vector3(-39.5f, 0f, 12.2f),
+                new Vector3(40.5f, 0f, -40.0f),
+                new Vector3(-40.5f, 0f, -40.0f)
+            };
+
+            for (int i = 0; i < yardAccentCenters.Length; i++)
+            {
+                Vector3 c = yardAccentCenters[i];
+                if (!IsOnCementOrRoad(c, 1.4f) && !IsNearAnyHouse(c, 2.0f))
+                {
+                    float bushSz = 1.40f + (float)rng.NextDouble() * 0.55f;
+                    SpawnNaturePrefab(TeksNatureCatalog.LoadBush(i), natureRoot, c, i * 52f, new Vector3(bushSz, bushSz, bushSz), natureMat, preserveAspect: true);
+                }
+
+                for (int f = 0; f < 3; f++)
+                {
+                    Vector3 offset = new Vector3(((float)rng.NextDouble() - 0.5f) * 2.6f, 0f, ((float)rng.NextDouble() - 0.5f) * 2.6f);
+                    Vector3 fp = c + offset;
+                    if (IsOnCementOrRoad(fp, 1.4f) || IsNearAnyHouse(fp, 2.0f)) continue;
+                    float fSz = 0.85f + (float)rng.NextDouble() * 0.45f;
+                    SpawnNaturePrefab(TeksNatureCatalog.LoadFlora(i * 3 + f), natureRoot, fp, (float)rng.NextDouble() * 360f, new Vector3(fSz, fSz, fSz), natureMat, preserveAspect: true);
+                }
+            }
+
+            // 4. Stylized Sky Clouds high above the Barangay skyline
+            Vector3[] cloudPositions = {
+                new Vector3(-38f, 28f, 36f),
+                new Vector3(14f, 31f, 42f),
+                new Vector3(44f, 27f, -6f),
+                new Vector3(-42f, 29f, -44f),
+                new Vector3(22f, 30f, -52f)
+            };
+            for (int i = 0; i < cloudPositions.Length; i++)
+            {
+                SpawnNaturePrefab(TeksNatureCatalog.LoadCloud(i), natureRoot, cloudPositions[i], i * 48f, new Vector3(16f, 4.8f, 10f), cloudMat);
+            }
+        }
+
+        private static Material GetOrCreateNatureMaterial()
+        {
+            if (_natureUrpMat != null &&
+                _natureUrpMat.shader != null &&
+                _natureUrpMat.shader.name != "Hidden/InternalErrorShader" &&
+                (!Application.isPlaying || (_natureUrpMat.hideFlags & HideFlags.DontSaveInBuild) == 0))
+            {
+                return _natureUrpMat;
+            }
+            Texture2D tex = TeksNatureCatalog.LoadNatureTexture();
+            _natureUrpMat = CardArtGenerator.CreateLitMaterial(Color.white, 0.08f, 0f, tex);
+            _natureUrpMat.name = "URP_BarangayNature";
+            return _natureUrpMat;
+        }
+
+        private static Material GetOrCreateCloudMaterial()
+        {
+            if (_cloudUrpMat != null &&
+                _cloudUrpMat.shader != null &&
+                _cloudUrpMat.shader.name != "Hidden/InternalErrorShader" &&
+                (!Application.isPlaying || (_cloudUrpMat.hideFlags & HideFlags.DontSaveInBuild) == 0))
+            {
+                return _cloudUrpMat;
+            }
+            _cloudUrpMat = CardArtGenerator.CreateLitMaterial(new Color(0.96f, 0.98f, 1.0f), 0.05f, 0f);
+            _cloudUrpMat.name = "URP_BarangayCloud";
+            return _cloudUrpMat;
+        }
+
+        private static void SpawnNaturePrefab(GameObject prefab, Transform parent, Vector3 pos, float yaw, Vector3 targetSize, Material overrideMat, bool preserveAspect = false)
+        {
+            if (prefab == null || parent == null) return;
+
+            var inst = Instantiate(prefab, parent, false);
+            inst.name = prefab.name + "_Prop";
+
+            var cols = inst.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < cols.Length; i++)
+            {
+                SafeDestroy(cols[i]);
+            }
+
+            if (overrideMat != null)
+            {
+                var rends = inst.GetComponentsInChildren<Renderer>(true);
+                for (int r = 0; r < rends.Length; r++)
+                {
+                    if (rends[r] != null) rends[r].sharedMaterial = overrideMat;
+                }
+            }
+
+            Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+            inst.transform.localRotation = rot;
+
+            var mf = inst.GetComponentInChildren<MeshFilter>(true);
+            if (mf != null && mf.sharedMesh != null)
+            {
+                Bounds b = mf.sharedMesh.bounds;
+                Vector3 rawSize = b.size;
+                Vector3 scaleVec;
+                if (preserveAspect)
+                {
+                    float uniform = targetSize.y / Mathf.Max(0.05f, rawSize.y);
+                    scaleVec = new Vector3(uniform, uniform, uniform);
+                }
+                else
+                {
+                    float sx = targetSize.x / Mathf.Max(0.05f, rawSize.x);
+                    float sy = targetSize.y / Mathf.Max(0.05f, rawSize.y);
+                    float sz = targetSize.z / Mathf.Max(0.05f, rawSize.z);
+                    scaleVec = new Vector3(sx, sy, sz);
+                }
+                inst.transform.localScale = scaleVec;
+
+                Vector3 bottomCenter = new Vector3(b.center.x, b.min.y, b.center.z);
+                Vector3 scaledOffset = Vector3.Scale(bottomCenter, scaleVec);
+                inst.transform.position = pos - (rot * scaledOffset);
+            }
+            else
+            {
+                inst.transform.position = pos;
+                inst.transform.localScale = targetSize;
+            }
         }
 
         private bool SpawnHousePackModel(
@@ -1450,9 +1756,9 @@ namespace TeksMaster.World
             SpawnedOpponents.Clear();
 
             // 0. NAMED STORY NPCs (5 Story Progression Opponents — Dodong MUST be SpawnedOpponents[0])
-            // Story 1: Dodong (Easy) — Player's Neighborhood (clear of KuboFloor at 23.5 ± 2.3)
+            // Story 1: Dodong (Easy) — Player's Neighborhood (clear of KuboFloor & overhang)
             var dodong = CreateOpponent("Dodong", AIDifficulty.Easy, "bantay_kalye", 1, 40,
-                new Vector3(20.4f, 0f, 2.6f), Quaternion.Euler(0f, 35f, 0f),
+                new Vector3(19.0f, 0f, 2.2f), Quaternion.Euler(0f, 35f, 0f),
                 7,
                 isSeated: false, isWandering: false, isBenchSitter: false,
                 npcId: "dodong", areaOverride: BarangayAreaId.PlayersNeighborhood, isStory: true, storyOrder: 1);
@@ -1461,9 +1767,9 @@ namespace TeksMaster.World
             dodong.WinBanter = "Haha! Sabi sa'yo swerte 'tong Bantay Kalye ko eh!";
             dodong.LoseBanter = "Ayos! Hanapin at talunin ang iba pang kalaban sa Neighborhood at Kalye!";
 
-            // Story 2: Mark (Easy) — Sari-Sari & Kalye (North Sidewalk beside Kalye Kiosk, clear of Court Entrance)
+            // Story 2: Mark (Easy) — Sari-Sari & Kalye (clear of Kiosk right wall & Court Entrance)
             var mark = CreateOpponent("Mark", AIDifficulty.Easy, "tumbang_striker", 2, 60,
-                new Vector3(-3.8f, 0f, -10.8f), Quaternion.Euler(0f, 165f, 0f),
+                new Vector3(-1.4f, 0f, -10.6f), Quaternion.Euler(0f, 165f, 0f),
                 27,
                 isSeated: false, isWandering: false, isBenchSitter: false,
                 npcId: "mark", areaOverride: BarangayAreaId.SariSariAndKalye, isStory: true, storyOrder: 2);
@@ -1474,10 +1780,12 @@ namespace TeksMaster.World
 
             // Story 3: Carlo (Medium) — Basketball Court (replaces old East Plaza AI Carlo)
             var carlo = CreateOpponent("Carlo", AIDifficulty.Medium, "agila_kid", 3, 140,
-                new Vector3(4.8f, 0f, -4.8f), Quaternion.Euler(0f, -35f, 0f),
+                new Vector3(4.8f, 0f, -4.4f), Quaternion.Euler(0f, -35f, 0f),
                 35,
                 isSeated: false, isWandering: true, isBenchSitter: false,
                 npcId: "carlo", areaOverride: BarangayAreaId.BasketballCourt, isStory: true, storyOrder: 3);
+            carlo.WanderRadius = 1.6f;
+            carlo.SetPatrolBoundsXZ(2.0f, 8.5f, -5.8f, -2.5f);
             carlo.ChallengeQuote = "Welcome sa Basketball Court! Harapin ang lahat ng kalaban dito para makapasok sa Old Neighborhood!";
             carlo.AmbientCallouts = new[] { "Court Ace Carlo 'to!", "Subukan mo Agila Kid ko!", "Talunin lahat sa Court para sa Old Neighborhood!" };
             carlo.WinBanter = "Nice try! Malakas talaga ang Court rotation ko!";
@@ -1494,9 +1802,9 @@ namespace TeksMaster.World
             joshua.WinBanter = "Matibay pa rin ang Old Neighborhood! Balik ka pag handa ka na!";
             joshua.LoseBanter = "Respeto! Tapusin lahat ng kalaban sa Old Neighborhood para buksan ang Fiesta Arena!";
 
-            // Story 5: Teks Master (Extreme Champion) — Fiesta Teks Arena (South of Highway, Δz = -10.0)
+            // Story 5: Teks Master (Extreme Champion) — Fiesta Teks Arena (clear of Fiesta Stage Roof)
             var teksMaster = CreateOpponent("Teks Master", AIDifficulty.Extreme, "adarna_phoenix", 5, 500,
-                new Vector3(26.4f, 0f, -27.4f), Quaternion.Euler(0f, -80f, 0f),
+                new Vector3(25.6f, 0f, -26.8f), Quaternion.Euler(0f, -80f, 0f),
                 42,
                 isSeated: false, isWandering: false, isBenchSitter: false,
                 npcId: "teks_master", areaOverride: BarangayAreaId.FiestaArena, isStory: true, isChampion: true, storyOrder: 5);
@@ -1553,6 +1861,8 @@ namespace TeksMaster.World
                 new Vector3(7.4f, 0f, 1.2f), Quaternion.Euler(0f, -120f, 0f),
                 63,
                 isSeated: false, isWandering: true);
+            mia.WanderRadius = 1.6f;
+            mia.SetPatrolBoundsXZ(4.5f, 10.5f, -3.5f, 4.5f);
             mia.ChallengeQuote = "Uy! Challenge kita — bilis ng Sigbin Runner ko!";
             mia.AmbientCallouts = new[] { "Uy! Teks tayo!", "Habulan ng swerte!", "Sino palag dyan?" };
 
@@ -1575,23 +1885,27 @@ namespace TeksMaster.World
             kapitan.WinBanter = "Walang makakatalo sa Hari ng Court!";
             kapitan.LoseBanter = "Ikaw na bagong Teks Master ng Barangay!!";
 
-            // 5. SOUTH ZONE (Sari-Sari & Kalye — North Sidewalk & South Shoulder, clear of Highway asphalt)
+            // 5. SOUTH ZONE (Sari-Sari & Kalye — Open North Sidewalk & South Shoulder, clear of Kiosk, Signs & Highway asphalt)
             var junjun = CreateOpponent("AI Junjun", AIDifficulty.Easy, "tumbang_striker", 2, 70,
-                new Vector3(-7.4f, 0f, -10.8f), Quaternion.Euler(0f, 160f, 0f),
+                new Vector3(-7.0f, 0f, -19.6f), Quaternion.Euler(0f, 15f, 0f),
                 3,
                 isSeated: false, isWandering: true);
+            junjun.WanderRadius = 1.4f;
+            junjun.SetPatrolBoundsXZ(-10.5f, -3.5f, -20.5f, -18.8f);
             junjun.ChallengeQuote = "Fishball muna tapos Teks tayo dito sa kalye!";
             junjun.AmbientCallouts = new[] { "Fishball & Teks!", "70 Coins lang, tara!", "Tumbang Striker ko 'to!" };
 
             var bea = CreateOpponent("AI Bea", AIDifficulty.Medium, "patintero_flash", 3, 140,
-                new Vector3(2.8f, 0f, -10.8f), Quaternion.Euler(0f, -165f, 0f),
+                new Vector3(3.0f, 0f, -10.6f), Quaternion.Euler(0f, -165f, 0f),
                 68,
                 isSeated: false, isWandering: true);
+            bea.WanderRadius = 1.2f;
+            bea.SetPatrolBoundsXZ(1.2f, 4.2f, -11.1f, -9.6f);
             bea.ChallengeQuote = "Teks showdown dito sa kalye! Mabilis ang Patintero Flash ko!";
             bea.AmbientCallouts = new[] { "Kalye Showdown tayo!", "140 Coins, palag?", "Wala kang laban sa bilis ko!" };
 
             var manong = CreateOpponent("Manong Driver", AIDifficulty.Hard, "jeepney_mech", 4, 300,
-                new Vector3(4.6f, 0f, -19.4f), Quaternion.Euler(0f, -25f, 0f),
+                new Vector3(3.2f, 0f, -19.6f), Quaternion.Euler(0f, 35f, 0f),
                 30,
                 isSeated: false, isWandering: false);
             manong.ChallengeQuote = "Sakay na! Kaya mo ba Jeepney Mech MK-V ko, bata?";
@@ -1608,7 +1922,7 @@ namespace TeksMaster.World
             lorna.AmbientCallouts = new[] { "Diwata Maria blessing!", "320 Coins challenge!", "Pahinga muna sa Plaza Bench!" };
 
             var panday = CreateOpponent("Master Panday", AIDifficulty.Boss, "panday_blade", 5, 500,
-                new Vector3(23.5f, 0f, -0.8f), Quaternion.Euler(0f, -90f, 0f),
+                new Vector3(21.6f, 0f, -3.2f), Quaternion.Euler(0f, -90f, 0f),
                 45,
                 isSeated: false, isWandering: false);
             panday.ChallengeQuote = "Apoy ng Panday Blade ang haharapin mo — 500 Coins!";
@@ -1618,9 +1932,11 @@ namespace TeksMaster.World
 
             // 7. WEST ZONE (Old Neighborhood & Waiting Shed) AI Opponents
             var toto = CreateOpponent("AI Toto", AIDifficulty.Easy, "sipa_master", 2, 80,
-                new Vector3(-19.5f, 0f, -1.6f), Quaternion.Euler(0f, 80f, 0f),
+                new Vector3(-19.6f, 0f, -1.8f), Quaternion.Euler(0f, 80f, 0f),
                 41,
                 isSeated: false, isWandering: true);
+            toto.WanderRadius = 1.2f;
+            toto.SetPatrolBoundsXZ(-21.2f, -17.8f, -3.2f, -0.4f);
             toto.ChallengeQuote = "Tambay Teks tayo dito sa lilim! 80 Coins lang!";
             toto.AmbientCallouts = new[] { "Tambay Teks tayo!", "Presko dito sa West Shed!", "80 Coins pusta!" };
 
@@ -1640,35 +1956,43 @@ namespace TeksMaster.World
             lolo.WinBanter = "Kailangan mo pa ng praktis, apo!";
             lolo.LoseBanter = "Kahanga-hanga! Ikaw na ang susunod na Teks Legend!";
 
-            // 8. EXTRA NEIGHBORHOOD OPPONENTS (Placed ONLY in Separate External Areas — Keeping Basketball Court Clean!)
-            // South Kalye Street (by Fishball Cart on North Sidewalk)
+            // 8. EXTRA NEIGHBORHOOD OPPONENTS (Placed ONLY in Clear Open Ground — Never Inside Kiosks, Carts, Sheds, or Gazebos!)
+            // South Kalye Street (clear of Fishball Cart at -12.4, -10.0)
             var tonton = CreateOpponent("AI Tonton", AIDifficulty.Easy, "balut_drone", 2, 65,
-                new Vector3(-12.2f, 0f, -11.2f), Quaternion.Euler(0f, 150f, 0f),
+                new Vector3(-15.6f, 0f, -10.2f), Quaternion.Euler(0f, 135f, 0f),
                 28,
                 isSeated: false, isWandering: true);
+            tonton.WanderRadius = 1.2f;
+            tonton.SetPatrolBoundsXZ(-18.0f, -14.2f, -11.0f, -9.4f);
             tonton.ChallengeQuote = "Fishball muna dito sa Kalye tapos Teks tayo!";
             tonton.AmbientCallouts = new[] { "Teks sa Kalye!", "65 Coins lang!", "Balut Drone Pamato ko!" };
 
-            // East Player's Neighborhood / Plaza Park
+            // East Player's Neighborhood / Plaza Park (clear of Plaza Gazebo & DirectionSign)
             var nica = CreateOpponent("AI Nica", AIDifficulty.Medium, "halo_halo_core", 3, 130,
-                new Vector3(21.2f, 0f, 5.2f), Quaternion.Euler(0f, -145f, 0f),
+                new Vector3(19.2f, 0f, -5.8f), Quaternion.Euler(0f, -145f, 0f),
                 76,
                 isSeated: false, isWandering: true);
+            nica.WanderRadius = 1.4f;
+            nica.SetPatrolBoundsXZ(17.2f, 22.8f, -7.2f, -4.2f);
             nica.ChallengeQuote = "Ang presko dito sa Plaza Park — Teks showdown, 130 Coins!";
             nica.AmbientCallouts = new[] { "Halo-Halo Core power!", "130 Coins pusta!", "Laban sa Plaza Park!" };
 
-            // West Old Neighborhood
+            // West Old Neighborhood (clear of Waiting Shed & DirectionSign)
             var marco = CreateOpponent("AI Marco", AIDifficulty.Medium, "luksong_tinik", 3, 125,
-                new Vector3(-19.2f, 0f, 4.2f), Quaternion.Euler(0f, 125f, 0f),
+                new Vector3(-18.6f, 0f, 1.8f), Quaternion.Euler(0f, 125f, 0f),
                 34,
                 isSeated: false, isWandering: true);
+            marco.WanderRadius = 1.2f;
+            marco.SetPatrolBoundsXZ(-19.8f, -16.8f, 0.2f, 3.2f);
             marco.ChallengeQuote = "Dito sa Old Neighborhood — mainit ang laban ng Teks!";
             marco.AmbientCallouts = new[] { "West Alley Teks!", "125 Coins tara!", "Luksong Tinik jump!" };
 
             var ella = CreateOpponent("AI Ella", AIDifficulty.Easy, "sorbetes_bot", 2, 75,
-                new Vector3(-25.4f, 0f, 0.8f), Quaternion.Euler(0f, 75f, 0f),
+                new Vector3(-25.6f, 0f, -1.6f), Quaternion.Euler(0f, 75f, 0f),
                 69,
                 isSeated: false, isWandering: true);
+            ella.WanderRadius = 1.2f;
+            ella.SetPatrolBoundsXZ(-27.2f, -24.0f, -3.2f, -0.2f);
             ella.ChallengeQuote = "Tara dito sa Waiting Shed! Friendly Teks, 75 Coins!";
             ella.AmbientCallouts = new[] { "Waiting Shed Teks!", "Sorbetes Bot freeze!", "75 Coins tara!" };
 
@@ -1698,9 +2022,9 @@ namespace TeksMaster.World
             rico.WinBanter = "Hindi pa sapat ang lakas mo para sa Fiesta Trophy!";
             rico.LoseBanter = "MABUHAY! Handa ka na talaga kay Teks Master!!";
 
-            // 10. SOUTH-WEST TOURNAMENT ARENA CONTENDERS & BLEACHER CROWD (Battle Ring center (-22.8, 0, -28.5) kept clear)
+            // 10. SOUTH-WEST TOURNAMENT ARENA CONTENDERS & BLEACHER CROWD (open floor around Battle Ring, clear of walls & bleachers)
             var enzo = CreateOpponent("Arena Kid Enzo", AIDifficulty.Medium, "patintero_flash", 3, 150,
-                new Vector3(-18.2f, 0f, -24.6f), Quaternion.Euler(0f, -135f, 0f),
+                new Vector3(-19.4f, 0f, -25.4f), Quaternion.Euler(0f, -135f, 0f),
                 10,
                 isSeated: false, isWandering: false, isBenchSitter: false,
                 npcId: "arena_enzo", areaOverride: BarangayAreaId.TournamentArena);
@@ -1710,7 +2034,7 @@ namespace TeksMaster.World
             enzo.LoseBanter = "Lupet! Puwedeng-puwede ka na sa Tournament Bracket!";
 
             var maya = CreateOpponent("Contender Maya", AIDifficulty.Medium, "agila_kid", 3, 180,
-                new Vector3(-26.8f, 0f, -24.8f), Quaternion.Euler(0f, 135f, 0f),
+                new Vector3(-26.0f, 0f, -25.4f), Quaternion.Euler(0f, 135f, 0f),
                 57,
                 isSeated: false, isWandering: false, isBenchSitter: false,
                 npcId: "arena_maya", areaOverride: BarangayAreaId.TournamentArena);
@@ -1720,7 +2044,7 @@ namespace TeksMaster.World
             maya.LoseBanter = "Ang galing! Good luck sa Championship!";
 
             var vince = CreateOpponent("Arena Ace Vince", AIDifficulty.Hard, "cyber_tikbalang", 4, 280,
-                new Vector3(-18.6f, 0f, -32.2f), Quaternion.Euler(0f, -45f, 0f),
+                new Vector3(-19.4f, 0f, -31.6f), Quaternion.Euler(0f, -45f, 0f),
                 72,
                 isSeated: false, isWandering: false, isBenchSitter: false,
                 npcId: "arena_vince", areaOverride: BarangayAreaId.TournamentArena);
@@ -1730,7 +2054,7 @@ namespace TeksMaster.World
             vince.LoseBanter = "Ayos! Karapat-dapat ka ngang challenger sa Trophy!";
 
             var chloe = CreateOpponent("Tourney Pro Chloe", AIDifficulty.Hard, "eclipse_sarimanok", 4, 320,
-                new Vector3(-26.8f, 0f, -32.0f), Quaternion.Euler(0f, 45f, 0f),
+                new Vector3(-26.0f, 0f, -31.6f), Quaternion.Euler(0f, 45f, 0f),
                 92,
                 isSeated: false, isWandering: false, isBenchSitter: false,
                 npcId: "arena_chloe", areaOverride: BarangayAreaId.TournamentArena);

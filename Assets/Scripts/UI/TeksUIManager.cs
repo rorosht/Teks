@@ -22,6 +22,7 @@ namespace TeksMaster.UI
 
         private Font _font;
         private Canvas _canvas;
+        private GameObject _gameplayHudRoot;
 
         // Top Left HUD
         private Text _coinsText;
@@ -153,14 +154,9 @@ namespace TeksMaster.UI
         private float _packRevealHoldTimer;
         private float _packRevealFadeTimer;
         private bool _packRevealActive;
-        private const float PackRevealHoldDuration = 4.5f;
+        private const float PackRevealHoldDuration = 6.0f;
         private const float PackRevealFadeDuration = 1.1f;
         private const string DefaultPackRevealHint = "Open a Booster Pack or Claim your Daily Free 3-Card Draw to reveal new Teks cards here!";
-        private readonly CanvasGroup[] _shopSlotCanvasGroups = new CanvasGroup[4];
-        private readonly float[] _shopSlotFadeTimers = new float[4];
-        private const float SlotSoldHoldDuration = 0.8f;
-        private const float SlotSoldFadeDuration = 0.9f;
-        private const float SlotSoldFinalAlpha = 0.36f;
 
         private GameObject _wagerModal;
         private Text _wagerChallengeQuoteText;
@@ -173,6 +169,7 @@ namespace TeksMaster.UI
         private Text _wagerPlayerCardLevelBadge;
         private Text _wagerPlayerCardStarsText;
         private Text _wagerPlayerCardText;
+        private Text _wagerPlayerCardStatsText;
         private Text _wagerOppName;
         private Text _wagerOppOddsPillText;
         private Image _wagerOppAvatarImg;
@@ -183,9 +180,13 @@ namespace TeksMaster.UI
         private Text _wagerOppCardLevelBadge;
         private Text _wagerOppCardStarsText;
         private Text _wagerOppCardText;
+        private Text _wagerOppCardStatsText;
         private Text _wagerPwrCompareText;
         private Text _wagerHpCompareText;
         private Text _wagerAtkCompareText;
+        private Image _wagerPwrBarFill;
+        private Image _wagerHpBarFill;
+        private Image _wagerAtkBarFill;
         private Text _wagerAmountText;
         private Text _wagerBonusInfoText;
         private readonly Image[] _wagerChipImgs = new Image[5];
@@ -257,6 +258,7 @@ namespace TeksMaster.UI
             EnsureEventSystem();
             CreateMainCanvas();
             CreateNpcTagsLayer();
+            CreateGameplayHudLayer();
             CreateTopLeftHud();
             CreateTopRightHud();
             CreateTopCenterActionDock();
@@ -330,6 +332,14 @@ namespace TeksMaster.UI
             _npcTagsLayer = layerGo.transform;
 
             RebuildNpcTags();
+        }
+
+        private void CreateGameplayHudLayer()
+        {
+            _gameplayHudRoot = new GameObject("GameplayHudLayer", typeof(RectTransform));
+            _gameplayHudRoot.transform.SetParent(_canvas.transform, false);
+            var rt = _gameplayHudRoot.GetComponent<RectTransform>();
+            StretchFull(rt, 0f);
         }
 
         public void RebuildNpcTags()
@@ -440,7 +450,7 @@ namespace TeksMaster.UI
         private void CreateTopLeftHud()
         {
             // Player Profile Card (Top-Left)
-            var panel = CreateRoundedPanel("TopLeftHUD", _canvas.transform, new Color(0.10f, 0.15f, 0.23f, 0.94f), new Vector2(456f, 126f));
+            var panel = CreateRoundedPanel("TopLeftHUD", _gameplayHudRoot.transform, new Color(0.10f, 0.15f, 0.23f, 0.94f), new Vector2(456f, 126f));
             panel.anchorMin = new Vector2(0f, 1f);
             panel.anchorMax = new Vector2(0f, 1f);
             panel.pivot = new Vector2(0f, 1f);
@@ -524,19 +534,12 @@ namespace TeksMaster.UI
             _gemsText.rectTransform.offsetMax = new Vector2(-10f, 40f);
 
             // Dedicated Settings Icon Button directly below Profile card (replaced old quick-button strip)
-            var settingsPanel = CreateRoundedPanel("SettingsIconBtn", _canvas.transform, new Color(0.10f, 0.15f, 0.24f, 0.95f), new Vector2(52f, 52f));
+            var settingsPanel = CreateRoundedPanel("SettingsIconBtn", _gameplayHudRoot.transform, new Color(0.10f, 0.15f, 0.24f, 0.95f), new Vector2(52f, 52f));
             settingsPanel.anchorMin = new Vector2(0f, 1f);
             settingsPanel.anchorMax = new Vector2(0f, 1f);
             settingsPanel.pivot = new Vector2(0f, 1f);
             settingsPanel.anchoredPosition = new Vector2(22f, -152f);
             AddOutline(settingsPanel.gameObject, new Color(0.36f, 0.56f, 0.80f), 1.8f);
-
-            var topGloss = CreateRoundedPanel("Gloss", settingsPanel, new Color(1f, 1f, 1f, 0.10f), Vector2.zero);
-            topGloss.anchorMin = new Vector2(0.08f, 1f);
-            topGloss.anchorMax = new Vector2(0.92f, 1f);
-            topGloss.offsetMin = new Vector2(0f, -4f);
-            topGloss.offsetMax = new Vector2(0f, -1f);
-            topGloss.GetComponent<Image>().raycastTarget = false;
 
             var settingsBtn = settingsPanel.gameObject.AddComponent<Button>();
             ApplyButtonTint(settingsBtn, new Color(0.10f, 0.15f, 0.24f, 0.95f));
@@ -556,7 +559,7 @@ namespace TeksMaster.UI
         private void CreateTopRightHud()
         {
             var container = new GameObject("TopRightHUD", typeof(RectTransform)).GetComponent<RectTransform>();
-            container.SetParent(_canvas.transform, false);
+            container.SetParent(_gameplayHudRoot.transform, false);
             container.anchorMin = new Vector2(1f, 1f);
             container.anchorMax = new Vector2(1f, 1f);
             container.pivot = new Vector2(1f, 1f);
@@ -628,7 +631,7 @@ namespace TeksMaster.UI
 
         private void CreateProximityPrompt()
         {
-            _proximityPromptPanel = CreateRoundedPanel("ProximityPrompt", _canvas.transform, new Color(0.07f, 0.10f, 0.16f, 0.90f), new Vector2(840f, 44f)).gameObject;
+            _proximityPromptPanel = CreateRoundedPanel("ProximityPrompt", _gameplayHudRoot.transform, new Color(0.07f, 0.10f, 0.16f, 0.90f), new Vector2(840f, 44f)).gameObject;
             var rt = _proximityPromptPanel.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
@@ -642,7 +645,7 @@ namespace TeksMaster.UI
 
         private void CreateBottomRightPamatoPanel()
         {
-            _pamatoPanel = CreateRoundedPanel("MyPamatoPanel", _canvas.transform, new Color(0.11f, 0.16f, 0.25f, 0.95f), new Vector2(510f, 224f)).gameObject;
+            _pamatoPanel = CreateRoundedPanel("MyPamatoPanel", _gameplayHudRoot.transform, new Color(0.11f, 0.16f, 0.25f, 0.95f), new Vector2(510f, 224f)).gameObject;
             var rt = _pamatoPanel.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(1f, 0f);
             rt.anchorMax = new Vector2(1f, 0f);
@@ -663,7 +666,7 @@ namespace TeksMaster.UI
             closeRt.sizeDelta = new Vector2(30f, 30f);
 
             // Minimized restore button
-            var restoreBtn = CreateButton("RestorePamatoBtn", _canvas.transform, "MY PAMATO", new Color(0.14f, 0.22f, 0.34f), 16, () =>
+            var restoreBtn = CreateButton("RestorePamatoBtn", _gameplayHudRoot.transform, "MY PAMATO", new Color(0.14f, 0.22f, 0.34f), 16, () =>
             {
                 _pamatoPanel.SetActive(true);
                 _pamatoMinimizedBtn.SetActive(false);
@@ -855,41 +858,73 @@ namespace TeksMaster.UI
                 TeksMatchManager.Instance?.ExecuteFlick();
             };
 
-            // Round Result Panel (expanded to frame the 3 settled visual cards + outcome)
-            _roundResultPanel = CreateRoundedPanel("RoundResultPanel", rootRt, new Color(0.08f, 0.12f, 0.21f, 0.96f), new Vector2(800f, 515f)).gameObject;
+            // Round Result Panel (clean matte frame for settled cards & rewards)
+            _roundResultPanel = CreateRoundedPanel("RoundResultPanel", rootRt, new Color(0.09f, 0.11f, 0.16f, 0.99f), new Vector2(780f, 520f)).gameObject;
             var resRt = _roundResultPanel.GetComponent<RectTransform>();
             resRt.anchorMin = new Vector2(0.5f, 0.5f);
             resRt.anchorMax = new Vector2(0.5f, 0.5f);
             resRt.anchoredPosition = new Vector2(0f, 6f);
-            AddOutline(_roundResultPanel, new Color(1.0f, 0.82f, 0.24f), 2.5f);
+            AddOutline(_roundResultPanel, new Color(0.88f, 0.70f, 0.24f), 1.8f);
 
-            _roundResultTitle = CreateText("ResultTitle", resRt, "YOU WIN!", 30, FontStyle.Bold, new Color(0.35f, 0.96f, 0.48f), TextAnchor.MiddleCenter);
-            _roundResultTitle.rectTransform.anchorMin = new Vector2(0f, 0.84f);
-            _roundResultTitle.rectTransform.anchorMax = new Vector2(1f, 0.97f);
-            _roundResultTitle.rectTransform.offsetMin = new Vector2(16f, 0f);
-            _roundResultTitle.rectTransform.offsetMax = new Vector2(-16f, 0f);
+            var resHeader = CreateRoundedPanel("ResultHeaderBand", resRt, new Color(0.06f, 0.08f, 0.13f, 1f), Vector2.zero);
+            resHeader.anchorMin = new Vector2(0f, 1f);
+            resHeader.anchorMax = new Vector2(1f, 1f);
+            resHeader.offsetMin = new Vector2(2f, -68f);
+            resHeader.offsetMax = new Vector2(-2f, -2f);
+            resHeader.GetComponent<Image>().raycastTarget = false;
 
-            _roundResultCardsState = CreateText("ResultCardsState", resRt, "Your Pamato: CHUB (Face-Up)  |  Opponent: CHA (Face-Down)", 16, FontStyle.Bold, new Color(0.84f, 0.92f, 1.0f), TextAnchor.MiddleCenter);
-            _roundResultCardsState.rectTransform.anchorMin = new Vector2(0f, 0.76f);
-            _roundResultCardsState.rectTransform.anchorMax = new Vector2(1f, 0.85f);
-            _roundResultCardsState.rectTransform.offsetMin = new Vector2(16f, 0f);
-            _roundResultCardsState.rectTransform.offsetMax = new Vector2(-16f, 0f);
+            var resGoldRule = CreateRoundedPanel("ResultGoldRule", resHeader, new Color(0.90f, 0.72f, 0.24f), Vector2.zero);
+            resGoldRule.anchorMin = new Vector2(0f, 0f);
+            resGoldRule.anchorMax = new Vector2(1f, 0f);
+            resGoldRule.offsetMin = Vector2.zero;
+            resGoldRule.offsetMax = new Vector2(0f, 2f);
+            resGoldRule.GetComponent<Image>().raycastTarget = false;
 
-            _roundResultSubtitle = CreateText("ResultSub", resRt, "", 19, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            _roundResultSubtitle.rectTransform.anchorMin = new Vector2(0f, 0.14f);
-            _roundResultSubtitle.rectTransform.anchorMax = new Vector2(1f, 0.25f);
-            _roundResultSubtitle.rectTransform.offsetMin = new Vector2(16f, 0f);
-            _roundResultSubtitle.rectTransform.offsetMax = new Vector2(-16f, 0f);
+            _roundResultTitle = CreateText("ResultTitle", resHeader, "YOU WIN!", 30, FontStyle.Bold, new Color(0.35f, 0.96f, 0.48f), TextAnchor.MiddleCenter);
+            StretchFull(_roundResultTitle.rectTransform, 6f);
+            AddTextShadow(_roundResultTitle.gameObject);
+
+            _roundResultCardsState = CreateText("ResultCardsState", resRt, "Your Pamato: CHUB (Face-Up)  |  Opponent: CHA (Face-Down)", 15, FontStyle.Bold, new Color(0.84f, 0.92f, 1.0f), TextAnchor.MiddleCenter);
+            _roundResultCardsState.rectTransform.anchorMin = new Vector2(0f, 1f);
+            _roundResultCardsState.rectTransform.anchorMax = new Vector2(1f, 1f);
+            _roundResultCardsState.rectTransform.offsetMin = new Vector2(24f, -102f);
+            _roundResultCardsState.rectTransform.offsetMax = new Vector2(-24f, -72f);
+
+            var rewardBox = CreateRoundedPanel("ResultRewardCallout", resRt, new Color(0.12f, 0.15f, 0.22f, 1f), Vector2.zero);
+            rewardBox.anchorMin = new Vector2(0.5f, 0f);
+            rewardBox.anchorMax = new Vector2(0.5f, 0f);
+            rewardBox.pivot = new Vector2(0.5f, 0f);
+            rewardBox.anchoredPosition = new Vector2(0f, 74f);
+            rewardBox.sizeDelta = new Vector2(712f, 52f);
+            rewardBox.GetComponent<Image>().raycastTarget = false;
+            AddOutline(rewardBox.gameObject, new Color(0.26f, 0.34f, 0.46f), 1.2f);
+
+            var rewardAccent = CreateRoundedPanel("RewardAccent", rewardBox, new Color(0.95f, 0.76f, 0.24f), Vector2.zero);
+            rewardAccent.anchorMin = new Vector2(0f, 0f);
+            rewardAccent.anchorMax = new Vector2(0f, 1f);
+            rewardAccent.offsetMin = new Vector2(0f, 6f);
+            rewardAccent.offsetMax = new Vector2(4f, -6f);
+            rewardAccent.GetComponent<Image>().raycastTarget = false;
+
+            _roundResultSubtitle = CreateText("ResultSub", rewardBox, "", 17, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            _roundResultSubtitle.resizeTextForBestFit = true;
+            _roundResultSubtitle.resizeTextMinSize = 12;
+            _roundResultSubtitle.resizeTextMaxSize = 17;
+            _roundResultSubtitle.rectTransform.anchorMin = Vector2.zero;
+            _roundResultSubtitle.rectTransform.anchorMax = Vector2.one;
+            _roundResultSubtitle.rectTransform.offsetMin = new Vector2(16f, 4f);
+            _roundResultSubtitle.rectTransform.offsetMax = new Vector2(-14f, -4f);
+            AddTextShadow(_roundResultSubtitle.gameObject);
 
             _roundButtonsRow = new GameObject("ButtonsRow", typeof(RectTransform));
             _roundButtonsRow.transform.SetParent(resRt, false);
             var rowRt = _roundButtonsRow.GetComponent<RectTransform>();
-            rowRt.anchorMin = new Vector2(0f, 0.02f);
-            rowRt.anchorMax = new Vector2(1f, 0.14f);
-            rowRt.offsetMin = Vector2.zero;
-            rowRt.offsetMax = Vector2.zero;
+            rowRt.anchorMin = new Vector2(0f, 0f);
+            rowRt.anchorMax = new Vector2(1f, 0f);
+            rowRt.offsetMin = new Vector2(0f, 14f);
+            rowRt.offsetMax = new Vector2(0f, 66f);
 
-            var rematchBtn = CreateButton("RematchBtn", rowRt, "REMATCH", new Color(0.18f, 0.72f, 0.32f), 19, () =>
+            var rematchBtn = CreateButton("RematchBtn", rowRt, "REMATCH", new Color(0.15f, 0.60f, 0.30f), 18, () =>
             {
                 if (TeksGameModeManager.Instance != null && TeksGameModeManager.Instance.IsSpecialModeActive)
                 {
@@ -902,11 +937,11 @@ namespace TeksMaster.UI
             });
             var rmRt = rematchBtn.GetComponent<RectTransform>();
             rmRt.anchoredPosition = new Vector2(-120f, 0f);
-            rmRt.sizeDelta = new Vector2(210f, 44f);
+            rmRt.sizeDelta = new Vector2(216f, 44f);
             _roundPrimaryBtn = rematchBtn;
             _roundPrimaryBtnText = rematchBtn.GetComponentInChildren<Text>();
 
-            var backBtn = CreateButton("BackToCourtBtn", rowRt, "BACK TO COURT", new Color(0.28f, 0.38f, 0.56f), 18, () =>
+            var backBtn = CreateButton("BackToCourtBtn", rowRt, "BACK TO COURT", new Color(0.22f, 0.28f, 0.40f), 17, () =>
             {
                 if (TeksGameModeManager.Instance != null && TeksGameModeManager.Instance.IsSpecialModeActive)
                 {
@@ -919,11 +954,11 @@ namespace TeksMaster.UI
             });
             var bkRt = backBtn.GetComponent<RectTransform>();
             bkRt.anchoredPosition = new Vector2(120f, 0f);
-            bkRt.sizeDelta = new Vector2(210f, 44f);
+            bkRt.sizeDelta = new Vector2(216f, 44f);
             _roundSecondaryBtn = backBtn;
             _roundSecondaryBtnText = backBtn.GetComponentInChildren<Text>();
 
-            // Live 3-Card Flip & Result Showcase (rendered above RoundResultPanel so it sits inside it when RoundComplete and floats cleanly during FlickInAir)
+            // Live 2-Card Flip & Result Showcase
             BuildCardFlipShowcase(rootRt);
 
             _matchHudRoot.SetActive(false);
@@ -931,11 +966,11 @@ namespace TeksMaster.UI
 
         private void BuildCardFlipShowcase(Transform parent)
         {
-            var showcaseRt = CreateRoundedPanel("CardFlipShowcase", parent, new Color(0.06f, 0.09f, 0.16f, 0.72f), new Vector2(580f, 276f));
+            var showcaseRt = CreateRoundedPanel("CardFlipShowcase", parent, new Color(0.07f, 0.09f, 0.14f, 0.94f), new Vector2(580f, 276f));
             showcaseRt.anchorMin = new Vector2(0.5f, 0.5f);
             showcaseRt.anchorMax = new Vector2(0.5f, 0.5f);
-            showcaseRt.anchoredPosition = new Vector2(0f, 34f);
-            AddOutline(showcaseRt.gameObject, new Color(0.32f, 0.52f, 0.78f, 0.8f), 2f);
+            showcaseRt.anchoredPosition = new Vector2(0f, 24f);
+            AddOutline(showcaseRt.gameObject, new Color(0.28f, 0.36f, 0.48f), 1.4f);
             _cardFlipShowcaseRoot = showcaseRt.gameObject;
 
             var vsTxt = CreateText("ShowcaseVS", showcaseRt, "VS", 32, FontStyle.Bold, new Color(1.0f, 0.82f, 0.22f), TextAnchor.MiddleCenter);
@@ -1110,48 +1145,74 @@ namespace TeksMaster.UI
 
         private void CreateShopModal()
         {
-            _shopModal = CreateModalBackdrop("ShopModal", new Vector2(1160f, 824f), out RectTransform window);
+            _shopModal = CreateModalBackdrop("ShopModal", new Vector2(1160f, 880f), out RectTransform window);
 
-            var header = CreateText("ShopModalHeader", window, "SARI-SARI STORE (ALING NENA'S TEKS)", 25, FontStyle.Bold, new Color(1.0f, 0.85f, 0.28f), TextAnchor.MiddleLeft);
-            header.rectTransform.anchorMin = new Vector2(0f, 1f);
-            header.rectTransform.anchorMax = new Vector2(0.56f, 1f);
-            header.rectTransform.offsetMin = new Vector2(28f, -50f);
-            header.rectTransform.offsetMax = new Vector2(0f, -10f);
+            var headerBar = CreateRoundedPanel("ShopHeaderBar", window, new Color(0.05f, 0.08f, 0.16f, 1f), Vector2.zero);
+            headerBar.anchorMin = new Vector2(0f, 1f);
+            headerBar.anchorMax = new Vector2(1f, 1f);
+            headerBar.offsetMin = new Vector2(2f, -72f);
+            headerBar.offsetMax = new Vector2(-2f, -2f);
+            headerBar.GetComponent<Image>().raycastTarget = false;
 
-            _shopModalTimerText = CreateText("ShopModalTimer", window, "NEW CARDS IN 04:59", 18, FontStyle.Bold, new Color(0.55f, 1.0f, 0.45f), TextAnchor.MiddleRight);
-            _shopModalTimerText.rectTransform.anchorMin = new Vector2(0.55f, 1f);
-            _shopModalTimerText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _shopModalTimerText.rectTransform.offsetMin = new Vector2(0f, -33f);
-            _shopModalTimerText.rectTransform.offsetMax = new Vector2(-84f, -7f);
+            var headerGoldRule = CreateRoundedPanel("HeaderGoldRule", headerBar, new Color(0.96f, 0.76f, 0.22f), Vector2.zero);
+            headerGoldRule.anchorMin = new Vector2(0f, 0f);
+            headerGoldRule.anchorMax = new Vector2(1f, 0f);
+            headerGoldRule.offsetMin = Vector2.zero;
+            headerGoldRule.offsetMax = new Vector2(0f, 2f);
+            headerGoldRule.GetComponent<Image>().raycastTarget = false;
+
+            var header = CreateText("ShopModalHeader", headerBar, "SARI-SARI STORE (ALING NENA'S TEKS)", 24, FontStyle.Bold, new Color(1.0f, 0.85f, 0.28f), TextAnchor.MiddleLeft);
+            header.resizeTextForBestFit = true;
+            header.resizeTextMinSize = 18;
+            header.resizeTextMaxSize = 24;
+            header.rectTransform.anchorMin = new Vector2(0f, 0f);
+            header.rectTransform.anchorMax = new Vector2(1f, 1f);
+            header.rectTransform.offsetMin = new Vector2(28f, 6f);
+            header.rectTransform.offsetMax = new Vector2(-580f, -6f);
+            AddTextShadow(header.gameObject);
+
+            var timerPill = CreateRoundedPanel("ShopTimerPill", headerBar, new Color(0.07f, 0.14f, 0.11f, 0.96f), new Vector2(194f, 30f));
+            timerPill.anchorMin = new Vector2(1f, 0.5f);
+            timerPill.anchorMax = new Vector2(1f, 0.5f);
+            timerPill.pivot = new Vector2(1f, 0.5f);
+            timerPill.anchoredPosition = new Vector2(-434f, 0f);
+            timerPill.GetComponent<Image>().raycastTarget = false;
+            AddOutline(timerPill.gameObject, new Color(0.38f, 0.86f, 0.44f), 1.2f);
+
+            _shopModalTimerText = CreateText("ShopModalTimer", timerPill, "NEW CARDS IN 04:59", 13, FontStyle.Bold, new Color(0.55f, 1.0f, 0.45f), TextAnchor.MiddleCenter);
+            _shopModalTimerText.resizeTextForBestFit = true;
+            _shopModalTimerText.resizeTextMinSize = 10;
+            _shopModalTimerText.resizeTextMaxSize = 13;
+            StretchFull(_shopModalTimerText.rectTransform, 6f);
 
             _shopCurrencyPair = CreateCurrencyPillPair(
                 "ShopModalCurrency",
-                window,
-                new Vector2(334f, 28f),
+                headerBar,
+                new Vector2(334f, 32f),
                 14,
                 18f,
                 showUnitLabels: true
             );
-            _shopCurrencyPair.Root.anchorMin = new Vector2(1f, 1f);
-            _shopCurrencyPair.Root.anchorMax = new Vector2(1f, 1f);
-            _shopCurrencyPair.Root.pivot = new Vector2(1f, 1f);
-            _shopCurrencyPair.Root.anchoredPosition = new Vector2(-84f, -35f);
+            _shopCurrencyPair.Root.anchorMin = new Vector2(1f, 0.5f);
+            _shopCurrencyPair.Root.anchorMax = new Vector2(1f, 0.5f);
+            _shopCurrencyPair.Root.pivot = new Vector2(1f, 0.5f);
+            _shopCurrencyPair.Root.anchoredPosition = new Vector2(-84f, 0f);
 
-            var closeBtn = CreateButton("CloseShopBtn", window, "X", new Color(0.84f, 0.20f, 0.20f), 18, CloseAllModals);
+            var closeBtn = CreateButton("CloseShopBtn", headerBar, "X", new Color(0.84f, 0.20f, 0.20f), 18, CloseAllModals);
             var closeRt = closeBtn.GetComponent<RectTransform>();
-            closeRt.anchorMin = new Vector2(1f, 1f);
-            closeRt.anchorMax = new Vector2(1f, 1f);
-            closeRt.anchoredPosition = new Vector2(-34f, -34f);
+            closeRt.anchorMin = new Vector2(1f, 0.5f);
+            closeRt.anchorMax = new Vector2(1f, 0.5f);
+            closeRt.anchoredPosition = new Vector2(-34f, 0f);
             closeRt.sizeDelta = new Vector2(40f, 40f);
 
-            // Top Utility Action Row (Daily Free Draw, Sell Extra Dupes, Manual Refresh)
+            // Top Utility Action Row (Daily Free Draw & Manual Refresh)
             var utilityGo = new GameObject("ShopUtilityRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             utilityGo.transform.SetParent(window, false);
             var utilRt = utilityGo.GetComponent<RectTransform>();
             utilRt.anchorMin = new Vector2(0f, 1f);
             utilRt.anchorMax = new Vector2(1f, 1f);
-            utilRt.offsetMin = new Vector2(26f, -104f);
-            utilRt.offsetMax = new Vector2(-26f, -66f);
+            utilRt.offsetMin = new Vector2(26f, -120f);
+            utilRt.offsetMax = new Vector2(-26f, -84f);
             var utilHlg = utilityGo.GetComponent<HorizontalLayoutGroup>();
             utilHlg.spacing = 14f;
             utilHlg.childControlWidth = true;
@@ -1163,25 +1224,10 @@ namespace TeksMaster.UI
             AddOutline(_shopDailyFreeBtn.gameObject, new Color(1.0f, 0.86f, 0.34f), 1.4f);
             _shopDailyFreeBtnText = _shopDailyFreeBtn.GetComponentInChildren<Text>();
 
-            var sellAllBtn = CreateButton("SellAllDupesBtn", utilityGo.transform, "SELL EXTRA DUPES", new Color(0.62f, 0.34f, 0.16f), 14, () =>
-            {
-                if (PlayerInventory.Instance != null && PlayerInventory.Instance.TrySellAllExtraDuplicates(out int sold, out int earned))
-                {
-                    TeksAudioManager.Instance?.PlayCoinClink();
-                    ShowToast($"Sold {sold} duplicate cards for +{earned} Barya Coins!");
-                    PopulateShopModal();
-                }
-                else
-                {
-                    ShowToast("No extra duplicate cards to sell!");
-                }
-            });
-
             var refreshBtn = CreateButton("ManualRefreshBtn", utilityGo.transform, "REFRESH (50c)", new Color(0.22f, 0.44f, 0.78f), 14, () =>
             {
                 if (ShopManager.Instance != null && ShopManager.Instance.TryManualRefresh(out string msg))
                 {
-                    Array.Clear(_shopSlotFadeTimers, 0, _shopSlotFadeTimers.Length);
                     TeksAudioManager.Instance?.PlayCoinClink();
                     ShowToast(msg);
                     PopulateShopModal();
@@ -1196,8 +1242,8 @@ namespace TeksMaster.UI
             var singlesTitle = CreateText("SinglesTitle", window, "5-MINUTE ROTATING SINGLES (Includes a -30% SULIT SALE & Slot 4 SUPER SLOT Rare+)", 15, FontStyle.Bold, new Color(0.82f, 0.90f, 1.0f), TextAnchor.MiddleLeft);
             singlesTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
             singlesTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
-            singlesTitle.rectTransform.offsetMin = new Vector2(28f, -130f);
-            singlesTitle.rectTransform.offsetMax = new Vector2(-28f, -108f);
+            singlesTitle.rectTransform.offsetMin = new Vector2(28f, -154f);
+            singlesTitle.rectTransform.offsetMax = new Vector2(-28f, -132f);
 
             // 4 Single Slots Container
             var slotsGo = new GameObject("SlotsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -1205,8 +1251,8 @@ namespace TeksMaster.UI
             var slotsRt = slotsGo.GetComponent<RectTransform>();
             slotsRt.anchorMin = new Vector2(0f, 1f);
             slotsRt.anchorMax = new Vector2(1f, 1f);
-            slotsRt.offsetMin = new Vector2(26f, -388f);
-            slotsRt.offsetMax = new Vector2(-26f, -132f);
+            slotsRt.offsetMin = new Vector2(26f, -434f);
+            slotsRt.offsetMax = new Vector2(-26f, -162f);
             var hlg = slotsGo.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 14f;
             hlg.childControlWidth = true;
@@ -1219,16 +1265,16 @@ namespace TeksMaster.UI
             var boosterTitle = CreateText("BoosterTitle", window, "BOOSTER PACKS & DAILY FREE 3-CARD DRAW", 16, FontStyle.Bold, new Color(1.0f, 0.85f, 0.28f), TextAnchor.MiddleLeft);
             boosterTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
             boosterTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
-            boosterTitle.rectTransform.offsetMin = new Vector2(28f, -418f);
-            boosterTitle.rectTransform.offsetMax = new Vector2(-28f, -394f);
+            boosterTitle.rectTransform.offsetMin = new Vector2(28f, -470f);
+            boosterTitle.rectTransform.offsetMax = new Vector2(-28f, -448f);
 
             var packsRow = new GameObject("PacksRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             packsRow.transform.SetParent(window, false);
             var prRt = packsRow.GetComponent<RectTransform>();
             prRt.anchorMin = new Vector2(0f, 1f);
             prRt.anchorMax = new Vector2(1f, 1f);
-            prRt.offsetMin = new Vector2(26f, -618f);
-            prRt.offsetMax = new Vector2(-26f, -420f);
+            prRt.offsetMin = new Vector2(26f, -684f);
+            prRt.offsetMax = new Vector2(-26f, -478f);
             var pHlg = packsRow.GetComponent<HorizontalLayoutGroup>();
             pHlg.spacing = 12f;
             pHlg.childControlWidth = true;
@@ -1326,19 +1372,23 @@ namespace TeksMaster.UI
                 out _shopDailyPackBtnText
             );
 
-            // Recessed Pack Reveal Tray (Cleanly Centered Alignment for 3 Daily Cards or 4-5 Pack Cards)
+            // Recessed Pack Reveal Tray (Cleanly Centered Alignment for Single Purchases, 3 Daily Cards, or 4-5 Pack Cards)
             var revealTray = CreateRoundedPanel("PackRevealTray", window, new Color(0.05f, 0.08f, 0.14f, 0.96f), Vector2.zero);
             revealTray.anchorMin = new Vector2(0f, 0f);
             revealTray.anchorMax = new Vector2(1f, 0f);
-            revealTray.offsetMin = new Vector2(26f, 14f);
-            revealTray.offsetMax = new Vector2(-26f, 194f);
+            revealTray.offsetMin = new Vector2(26f, 16f);
+            revealTray.offsetMax = new Vector2(-26f, 184f);
             AddOutline(revealTray.gameObject, new Color(0.26f, 0.38f, 0.56f), 1.5f);
 
-            _packRevealHeader = CreateText("PackRevealHeader", revealTray, DefaultPackRevealHint, 14, FontStyle.Italic, new Color(0.84f, 0.90f, 0.98f), TextAnchor.MiddleLeft);
+            _packRevealHeader = CreateText("PackRevealHeader", revealTray, DefaultPackRevealHint, 14, FontStyle.Italic, new Color(0.76f, 0.85f, 0.96f), TextAnchor.MiddleLeft);
+            _packRevealHeader.resizeTextForBestFit = true;
+            _packRevealHeader.resizeTextMinSize = 11;
+            _packRevealHeader.resizeTextMaxSize = 14;
             _packRevealHeader.rectTransform.anchorMin = new Vector2(0f, 1f);
             _packRevealHeader.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _packRevealHeader.rectTransform.offsetMin = new Vector2(16f, -30f);
+            _packRevealHeader.rectTransform.offsetMin = new Vector2(16f, -32f);
             _packRevealHeader.rectTransform.offsetMax = new Vector2(-16f, -6f);
+            AddTextShadow(_packRevealHeader.gameObject);
 
             var revealGo = new GameObject("PackRevealRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             revealGo.transform.SetParent(revealTray, false);
@@ -1346,7 +1396,7 @@ namespace TeksMaster.UI
             revRt.anchorMin = new Vector2(0f, 0f);
             revRt.anchorMax = new Vector2(1f, 1f);
             revRt.offsetMin = new Vector2(14f, 10f);
-            revRt.offsetMax = new Vector2(-14f, -32f);
+            revRt.offsetMax = new Vector2(-14f, -34f);
             var revHlg = revealGo.GetComponent<HorizontalLayoutGroup>();
             revHlg.spacing = 12f;
             revHlg.childAlignment = TextAnchor.MiddleCenter;
@@ -1382,6 +1432,9 @@ namespace TeksMaster.UI
 
             var btn = cardRt.gameObject.AddComponent<Button>();
             ApplyButtonTint(btn, cardBgColor);
+            var packHover = cardRt.gameObject.AddComponent<UiButtonHoverEffect>();
+            packHover.HoverScale = 1.025f;
+            packHover.HighlightAlpha = 0.11f;
             btn.onClick.AddListener(() =>
             {
                 TeksAudioManager.Instance?.PlayUiClick();
@@ -1392,26 +1445,26 @@ namespace TeksMaster.UI
             var ribbonRt = CreateRoundedPanel("Ribbon", cardRt, ribbonBgColor, Vector2.zero);
             ribbonRt.anchorMin = new Vector2(0.04f, 1f);
             ribbonRt.anchorMax = new Vector2(0.96f, 1f);
-            ribbonRt.offsetMin = new Vector2(0f, -26f);
-            ribbonRt.offsetMax = new Vector2(0f, -4f);
+            ribbonRt.offsetMin = new Vector2(0f, -28f);
+            ribbonRt.offsetMax = new Vector2(0f, -6f);
             ribbonRt.GetComponent<Image>().raycastTarget = false;
 
             var ribbonTxt = CreateText("RibbonTxt", ribbonRt, ribbonLabel, 10, FontStyle.Bold, new Color(1.0f, 0.96f, 0.84f), TextAnchor.MiddleCenter);
             StretchFull(ribbonTxt.rectTransform, 2f);
 
             // Center Foil Pack Artwork Backdrop + Sprite
-            var haloRt = CreateRoundedPanel("PackHalo", cardRt, new Color(1f, 1f, 1f, 0.08f), new Vector2(82f, 82f));
+            var haloRt = CreateRoundedPanel("PackHalo", cardRt, new Color(1f, 1f, 1f, 0.08f), new Vector2(78f, 78f));
             haloRt.anchorMin = new Vector2(0.5f, 1f);
             haloRt.anchorMax = new Vector2(0.5f, 1f);
-            haloRt.anchoredPosition = new Vector2(0f, -74f);
+            haloRt.anchoredPosition = new Vector2(0f, -76f);
             haloRt.GetComponent<Image>().raycastTarget = false;
 
             var artImg = CreateImage("PackArt", cardRt, CardArtGenerator.GetShopPackSprite(packType));
             artImg.preserveAspect = true;
             artImg.rectTransform.anchorMin = new Vector2(0.5f, 1f);
             artImg.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            artImg.rectTransform.anchoredPosition = new Vector2(0f, -74f);
-            artImg.rectTransform.sizeDelta = new Vector2(68f, 88f);
+            artImg.rectTransform.anchoredPosition = new Vector2(0f, -76f);
+            artImg.rectTransform.sizeDelta = new Vector2(64f, 82f);
 
             // Pack Title & Odds Subtext
             var titleTxt = CreateText("PackTitle", cardRt, packTitle, 13, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
@@ -1420,8 +1473,8 @@ namespace TeksMaster.UI
             titleTxt.resizeTextMaxSize = 13;
             titleTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
             titleTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
-            titleTxt.rectTransform.offsetMin = new Vector2(8f, -141f);
-            titleTxt.rectTransform.offsetMax = new Vector2(-8f, -121f);
+            titleTxt.rectTransform.offsetMin = new Vector2(10f, -144f);
+            titleTxt.rectTransform.offsetMax = new Vector2(-10f, -124f);
             AddTextShadow(titleTxt.gameObject);
 
             var subTxt = CreateText("PackSub", cardRt, oddsSummary, 10, FontStyle.Normal, new Color(0.84f, 0.92f, 1.0f), TextAnchor.MiddleCenter);
@@ -1430,15 +1483,15 @@ namespace TeksMaster.UI
             subTxt.resizeTextMaxSize = 11;
             subTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
             subTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
-            subTxt.rectTransform.offsetMin = new Vector2(8f, -159f);
-            subTxt.rectTransform.offsetMax = new Vector2(-8f, -141f);
+            subTxt.rectTransform.offsetMin = new Vector2(10f, -166f);
+            subTxt.rectTransform.offsetMax = new Vector2(-10f, -148f);
 
             // Bottom Action / Price Pill
             var pillRt = CreateRoundedPanel("ActionPill", cardRt, pillBgColor, Vector2.zero);
             pillRt.anchorMin = new Vector2(0f, 0f);
             pillRt.anchorMax = new Vector2(1f, 0f);
-            pillRt.offsetMin = new Vector2(8f, 7f);
-            pillRt.offsetMax = new Vector2(-8f, 35f);
+            pillRt.offsetMin = new Vector2(8f, 9f);
+            pillRt.offsetMax = new Vector2(-8f, 37f);
             pillImg = pillRt.GetComponent<Image>();
             pillImg.raycastTarget = false;
             AddOutline(pillRt.gameObject, new Color(1f, 1f, 1f, 0.35f), 1f);
@@ -1464,275 +1517,368 @@ namespace TeksMaster.UI
 
         private void CreateWagerModal()
         {
-            _wagerModal = CreateModalBackdrop("WagerModal", new Vector2(940f, 664f), out RectTransform window);
-            window.GetComponent<Image>().color = new Color(0.07f, 0.10f, 0.18f, 0.99f);
-            AddOutline(window.gameObject, new Color(0.36f, 0.56f, 0.86f), 2.5f);
+            _wagerModal = CreateModalBackdrop("WagerModal", new Vector2(920f, 660f), out RectTransform window);
+            window.GetComponent<Image>().color = new Color(0.08f, 0.10f, 0.15f, 0.99f);
+            AddOutline(window.gameObject, new Color(0.28f, 0.34f, 0.45f), 1.6f);
 
-            // Top Royal-Navy Arcade Showdown Header Bar
-            var headerBar = CreateRoundedPanel("WagerHeaderBar", window, new Color(0.05f, 0.08f, 0.16f, 1f), Vector2.zero);
+            // Top Matte Header Bar
+            var headerBar = CreateRoundedPanel("WagerHeaderBar", window, new Color(0.06f, 0.08f, 0.13f, 1f), Vector2.zero);
             headerBar.anchorMin = new Vector2(0f, 1f);
             headerBar.anchorMax = new Vector2(1f, 1f);
             headerBar.offsetMin = new Vector2(2f, -56f);
             headerBar.offsetMax = new Vector2(-2f, -2f);
             headerBar.GetComponent<Image>().raycastTarget = false;
 
-            var headerGoldRule = CreateRoundedPanel("HeaderGoldRule", headerBar, new Color(0.96f, 0.76f, 0.22f), Vector2.zero);
+            var headerGoldRule = CreateRoundedPanel("HeaderGoldRule", headerBar, new Color(0.90f, 0.72f, 0.24f), Vector2.zero);
             headerGoldRule.anchorMin = new Vector2(0f, 0f);
             headerGoldRule.anchorMax = new Vector2(1f, 0f);
-            headerGoldRule.offsetMin = new Vector2(0f, 0f);
-            headerGoldRule.offsetMax = new Vector2(0f, 2f);
+            headerGoldRule.offsetMin = new Vector2(12f, 0f);
+            headerGoldRule.offsetMax = new Vector2(-12f, 2f);
             headerGoldRule.GetComponent<Image>().raycastTarget = false;
 
-            var title = CreateText("WagerTitle", headerBar, "TEKS SHOWDOWN & WAGER SETUP", 23, FontStyle.Bold, new Color(1.0f, 0.86f, 0.28f), TextAnchor.MiddleLeft);
+            var title = CreateText("WagerTitle", headerBar, "TEKS SHOWDOWN", 24, FontStyle.Bold, new Color(1.0f, 0.85f, 0.26f), TextAnchor.MiddleLeft);
             title.rectTransform.anchorMin = new Vector2(0f, 0f);
             title.rectTransform.anchorMax = new Vector2(1f, 1f);
             title.rectTransform.offsetMin = new Vector2(24f, 2f);
             title.rectTransform.offsetMax = new Vector2(-220f, -2f);
             AddTextShadow(title.gameObject);
 
-            var modePill = CreateRoundedPanel("ModeFormatPill", headerBar, new Color(0.14f, 0.22f, 0.36f), new Vector2(178f, 28f));
+            var modePill = CreateRoundedPanel("ModeFormatPill", headerBar, new Color(0.12f, 0.16f, 0.24f), new Vector2(174f, 28f));
             modePill.anchorMin = new Vector2(1f, 0.5f);
             modePill.anchorMax = new Vector2(1f, 0.5f);
-            modePill.anchoredPosition = new Vector2(-112f, 0f);
+            modePill.anchoredPosition = new Vector2(-106f, 0f);
             modePill.GetComponent<Image>().raycastTarget = false;
-            AddOutline(modePill.gameObject, new Color(0.96f, 0.78f, 0.28f), 1.3f);
-            var modePillTxt = CreateText("ModePillTxt", modePill, "2-CARD PAMATO DUEL", 11, FontStyle.Bold, new Color(1.0f, 0.92f, 0.56f), TextAnchor.MiddleCenter);
-            StretchFull(modePillTxt.rectTransform, 2f);
+            AddOutline(modePill.gameObject, new Color(0.84f, 0.68f, 0.26f), 1.2f);
+            var modePillTxt = CreateText("ModePillTxt", modePill, "2-CARD PAMATO DUEL", 11, FontStyle.Bold, new Color(0.98f, 0.88f, 0.48f), TextAnchor.MiddleCenter);
+            StretchFull(modePillTxt.rectTransform, 4f);
 
-            // Challenge Dialogue Quote Ribbon
-            var quoteBox = CreateRoundedPanel("WagerQuoteBox", window, new Color(0.10f, 0.16f, 0.27f, 0.98f), new Vector2(884f, 38f));
+            // Challenge Dialogue Quote Strip (flat matte bar with gold left accent)
+            var quoteBox = CreateRoundedPanel("WagerQuoteBox", window, new Color(0.11f, 0.14f, 0.20f, 1f), new Vector2(876f, 34f));
             quoteBox.anchoredPosition = new Vector2(0f, 246f);
             quoteBox.GetComponent<Image>().raycastTarget = false;
-            AddOutline(quoteBox.gameObject, new Color(0.94f, 0.74f, 0.24f, 0.78f), 1.4f);
+            AddOutline(quoteBox.gameObject, new Color(0.24f, 0.30f, 0.40f), 1.1f);
 
-            var quoteTopRim = CreateRoundedPanel("QuoteTopRim", quoteBox, new Color(1f, 1f, 1f, 0.07f), Vector2.zero);
-            quoteTopRim.anchorMin = new Vector2(0.03f, 0.88f);
-            quoteTopRim.anchorMax = new Vector2(0.97f, 0.96f);
-            quoteTopRim.offsetMin = Vector2.zero;
-            quoteTopRim.offsetMax = Vector2.zero;
-            quoteTopRim.GetComponent<Image>().raycastTarget = false;
+            var quoteAccent = CreateRoundedPanel("QuoteAccent", quoteBox, new Color(0.90f, 0.72f, 0.24f), Vector2.zero);
+            quoteAccent.anchorMin = new Vector2(0f, 0f);
+            quoteAccent.anchorMax = new Vector2(0f, 1f);
+            quoteAccent.offsetMin = new Vector2(4f, 6f);
+            quoteAccent.offsetMax = new Vector2(8f, -6f);
+            quoteAccent.GetComponent<Image>().raycastTarget = false;
 
-            _wagerChallengeQuoteText = CreateText("WagerQuoteTxt", quoteBox, "Dodong: \"Hoy! Teks tayo!\"", 14, FontStyle.Italic, new Color(1.0f, 0.95f, 0.76f), TextAnchor.MiddleCenter);
+            _wagerChallengeQuoteText = CreateText("WagerQuoteTxt", quoteBox, "Dodong: \"Hoy! Teks tayo!\"", 13, FontStyle.Italic, new Color(0.94f, 0.90f, 0.76f), TextAnchor.MiddleCenter);
             _wagerChallengeQuoteText.resizeTextForBestFit = true;
-            _wagerChallengeQuoteText.resizeTextMinSize = 11;
-            _wagerChallengeQuoteText.resizeTextMaxSize = 14;
+            _wagerChallengeQuoteText.resizeTextMinSize = 10;
+            _wagerChallengeQuoteText.resizeTextMaxSize = 13;
             _wagerChallengeQuoteText.verticalOverflow = VerticalWrapMode.Truncate;
             _wagerChallengeQuoteText.rectTransform.anchorMin = Vector2.zero;
             _wagerChallengeQuoteText.rectTransform.anchorMax = Vector2.one;
-            _wagerChallengeQuoteText.rectTransform.offsetMin = new Vector2(16f, 4f);
-            _wagerChallengeQuoteText.rectTransform.offsetMax = new Vector2(-16f, -4f);
+            _wagerChallengeQuoteText.rectTransform.offsetMin = new Vector2(18f, 4f);
+            _wagerChallengeQuoteText.rectTransform.offsetMax = new Vector2(-14f, -4f);
 
-            // LEFT PLAYER DUELIST CARD (Emerald Theme)
-            var playerBox = CreateRoundedPanel("WagerPlayerBox", window, new Color(0.09f, 0.14f, 0.23f, 1f), new Vector2(392f, 294f));
-            playerBox.anchoredPosition = new Vector2(-244f, 68f);
-            AddOutline(playerBox.gameObject, new Color(0.28f, 0.82f, 0.48f), 2.0f);
+            // LEFT PLAYER DUELIST CARD (Unified Header Strip + Mirrored Body facing center VS)
+            var playerBox = CreateRoundedPanel("WagerPlayerBox", window, new Color(0.10f, 0.13f, 0.19f, 1f), new Vector2(404f, 296f));
+            playerBox.anchoredPosition = new Vector2(-232f, 66f);
+            AddOutline(playerBox.gameObject, new Color(0.26f, 0.78f, 0.48f), 1.6f);
 
-            var pHdrGo = new GameObject("PlayerHeaderBand", typeof(RectTransform), typeof(Image));
-            pHdrGo.transform.SetParent(playerBox, false);
-            var pHdr = pHdrGo.GetComponent<RectTransform>();
+            var pHdr = CreateRoundedPanel("PlayerHeaderBand", playerBox, new Color(0.06f, 0.08f, 0.13f, 1f), Vector2.zero);
             pHdr.anchorMin = new Vector2(0f, 1f);
             pHdr.anchorMax = new Vector2(1f, 1f);
-            pHdr.offsetMin = new Vector2(3f, -37f);
-            pHdr.offsetMax = new Vector2(-3f, -3f);
-            var pHdrImg = pHdrGo.GetComponent<Image>();
-            pHdrImg.color = new Color(0.08f, 0.24f, 0.20f, 1f);
-            pHdrImg.raycastTarget = false;
+            pHdr.offsetMin = new Vector2(8f, -70f);
+            pHdr.offsetMax = new Vector2(-8f, -8f);
+            pHdr.GetComponent<Image>().raycastTarget = false;
+            AddOutline(pHdr.gameObject, new Color(0.20f, 0.28f, 0.36f), 1.1f);
 
-            var pHdrLineGo = new GameObject("PlayerHeaderDivider", typeof(RectTransform), typeof(Image));
-            pHdrLineGo.transform.SetParent(pHdr, false);
-            var pHdrLine = pHdrLineGo.GetComponent<RectTransform>();
-            pHdrLine.anchorMin = new Vector2(0f, 0f);
-            pHdrLine.anchorMax = new Vector2(1f, 0f);
-            pHdrLine.offsetMin = new Vector2(0f, 0f);
-            pHdrLine.offsetMax = new Vector2(0f, 1.5f);
-            pHdrLineGo.GetComponent<Image>().color = new Color(0.28f, 0.82f, 0.48f, 0.85f);
-            pHdrLineGo.GetComponent<Image>().raycastTarget = false;
+            var playerAvatarFrame = CreateRoundedPanel("WagerPlayerAvatarFrame", pHdr, new Color(0.07f, 0.09f, 0.14f), new Vector2(46f, 46f));
+            playerAvatarFrame.anchorMin = new Vector2(0f, 0.5f);
+            playerAvatarFrame.anchorMax = new Vector2(0f, 0.5f);
+            playerAvatarFrame.anchoredPosition = new Vector2(31f, 0f);
+            playerAvatarFrame.GetComponent<Image>().raycastTarget = false;
+            AddOutline(playerAvatarFrame.gameObject, new Color(0.32f, 0.80f, 0.50f), 1.3f);
+            _wagerPlayerAvatarImg = CreateImage("WagerPlayerAvatarImg", playerAvatarFrame, CharacterResourceGenerator.GetCharacterPortraitSprite(PlayerCharacterType.StreetKid));
+            _wagerPlayerAvatarImg.preserveAspect = true;
+            StretchFull(_wagerPlayerAvatarImg.rectTransform, 3f);
 
             _wagerPlayerName = CreateText("PlayerPamatoLbl", pHdr, "PLAYER", 15, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             _wagerPlayerName.resizeTextForBestFit = true;
             _wagerPlayerName.resizeTextMinSize = 11;
             _wagerPlayerName.resizeTextMaxSize = 15;
-            _wagerPlayerName.rectTransform.anchorMin = Vector2.zero;
-            _wagerPlayerName.rectTransform.anchorMax = Vector2.one;
-            _wagerPlayerName.rectTransform.offsetMin = new Vector2(14f, 2f);
-            _wagerPlayerName.rectTransform.offsetMax = new Vector2(-114f, -2f);
+            _wagerPlayerName.verticalOverflow = VerticalWrapMode.Truncate;
+            _wagerPlayerName.rectTransform.anchorMin = new Vector2(0f, 0.46f);
+            _wagerPlayerName.rectTransform.anchorMax = new Vector2(1f, 1f);
+            _wagerPlayerName.rectTransform.offsetMin = new Vector2(62f, 0f);
+            _wagerPlayerName.rectTransform.offsetMax = new Vector2(-98f, -4f);
             AddTextShadow(_wagerPlayerName.gameObject);
 
-            var pOddsPill = CreateRoundedPanel("PlayerOddsPill", pHdr, new Color(0.10f, 0.46f, 0.26f), new Vector2(98f, 24f));
+            _wagerPlayerBadgeText = CreateText("WagerPlayerBadgeTxt", pHdr, "Baguhan • Wins: 0", 10, FontStyle.Bold, new Color(0.76f, 0.88f, 0.96f), TextAnchor.MiddleLeft);
+            _wagerPlayerBadgeText.resizeTextForBestFit = true;
+            _wagerPlayerBadgeText.resizeTextMinSize = 8;
+            _wagerPlayerBadgeText.resizeTextMaxSize = 10;
+            _wagerPlayerBadgeText.verticalOverflow = VerticalWrapMode.Truncate;
+            _wagerPlayerBadgeText.rectTransform.anchorMin = new Vector2(0f, 0f);
+            _wagerPlayerBadgeText.rectTransform.anchorMax = new Vector2(1f, 0.46f);
+            _wagerPlayerBadgeText.rectTransform.offsetMin = new Vector2(62f, 4f);
+            _wagerPlayerBadgeText.rectTransform.offsetMax = new Vector2(-98f, 0f);
+
+            var pOddsPill = CreateRoundedPanel("PlayerOddsPill", pHdr, new Color(0.12f, 0.42f, 0.25f), new Vector2(84f, 24f));
             pOddsPill.anchorMin = new Vector2(1f, 0.5f);
             pOddsPill.anchorMax = new Vector2(1f, 0.5f);
-            pOddsPill.anchoredPosition = new Vector2(-58f, 0f);
+            pOddsPill.anchoredPosition = new Vector2(-48f, 0f);
             pOddsPill.GetComponent<Image>().raycastTarget = false;
-            AddOutline(pOddsPill.gameObject, new Color(0.45f, 0.98f, 0.58f), 1.3f);
-            _wagerPlayerOddsPillText = CreateText("POddsTxt", pOddsPill, "50% CHUB", 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            StretchFull(_wagerPlayerOddsPillText.rectTransform, 2f);
+            AddOutline(pOddsPill.gameObject, new Color(0.32f, 0.80f, 0.50f), 1.1f);
+            _wagerPlayerOddsPillText = CreateText("POddsTxt", pOddsPill, "50% CHUB", 10, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            _wagerPlayerOddsPillText.resizeTextForBestFit = true;
+            _wagerPlayerOddsPillText.resizeTextMinSize = 8;
+            _wagerPlayerOddsPillText.resizeTextMaxSize = 10;
+            StretchFull(_wagerPlayerOddsPillText.rectTransform, 3f);
 
-            var playerAvatarFrame = CreateRoundedPanel("WagerPlayerAvatarFrame", playerBox, new Color(0.06f, 0.10f, 0.18f), new Vector2(94f, 94f));
-            playerAvatarFrame.anchoredPosition = new Vector2(-114f, 44f);
-            AddOutline(playerAvatarFrame.gameObject, new Color(1.0f, 0.84f, 0.28f), 1.8f);
-            _wagerPlayerAvatarImg = CreateImage("WagerPlayerAvatarImg", playerAvatarFrame, CharacterResourceGenerator.GetCharacterPortraitSprite(PlayerCharacterType.StreetKid));
-            StretchFull(_wagerPlayerAvatarImg.rectTransform, 4f);
+            var pBody = new GameObject("PlayerDuelBody", typeof(RectTransform));
+            pBody.transform.SetParent(playerBox, false);
+            var pBodyRt = pBody.GetComponent<RectTransform>();
+            pBodyRt.anchorMin = Vector2.zero;
+            pBodyRt.anchorMax = Vector2.one;
+            pBodyRt.offsetMin = new Vector2(12f, 10f);
+            pBodyRt.offsetMax = new Vector2(-12f, -76f);
 
-            var playerBadgeBox = CreateRoundedPanel("WagerPlayerBadgeBox", playerBox, new Color(0.06f, 0.10f, 0.17f, 0.96f), new Vector2(138f, 44f));
-            playerBadgeBox.anchoredPosition = new Vector2(-114f, -32f);
-            playerBadgeBox.GetComponent<Image>().raycastTarget = false;
-            AddOutline(playerBadgeBox.gameObject, new Color(0.28f, 0.62f, 0.46f, 0.7f), 1f);
-            _wagerPlayerBadgeText = CreateText("WagerPlayerBadgeTxt", playerBadgeBox, "Baguhan\nWins: 0", 11, FontStyle.Bold, new Color(0.84f, 0.94f, 1.0f), TextAnchor.MiddleCenter);
-            _wagerPlayerBadgeText.resizeTextForBestFit = true;
-            _wagerPlayerBadgeText.resizeTextMinSize = 9;
-            _wagerPlayerBadgeText.resizeTextMaxSize = 11;
-            StretchFull(_wagerPlayerBadgeText.rectTransform, 4f);
+            var pLeftCol = new GameObject("PlayerInfoColumn", typeof(RectTransform));
+            pLeftCol.transform.SetParent(pBodyRt, false);
+            var pLeftColRt = pLeftCol.GetComponent<RectTransform>();
+            pLeftColRt.anchorMin = new Vector2(0f, 0f);
+            pLeftColRt.anchorMax = new Vector2(0f, 1f);
+            pLeftColRt.offsetMin = Vector2.zero;
+            pLeftColRt.offsetMax = new Vector2(244f, 0f);
 
-            var cycleBtn = CreateButton("CyclePamatoBtn", playerBox, "", new Color(0.16f, 0.44f, 0.78f), 13, OpenCardPickerModal);
-            var cyRt = cycleBtn.GetComponent<RectTransform>();
-            cyRt.anchoredPosition = new Vector2(-114f, -94f);
-            cyRt.sizeDelta = new Vector2(138f, 38f);
-            ApplyButtonTint(cycleBtn, new Color(0.16f, 0.44f, 0.78f));
-            AddOutline(cycleBtn.gameObject, new Color(0.46f, 0.80f, 1.0f), 1.4f);
-            var cycleGloss = CreateRoundedPanel("CycleGloss", cyRt, new Color(1f, 1f, 1f, 0.14f), Vector2.zero);
-            cycleGloss.anchorMin = new Vector2(0.04f, 0.58f);
-            cycleGloss.anchorMax = new Vector2(0.96f, 0.93f);
-            cycleGloss.offsetMin = Vector2.zero;
-            cycleGloss.offsetMax = Vector2.zero;
-            cycleGloss.GetComponent<Image>().raycastTarget = false;
-            var cycleLbl = CreateText("Label", cyRt, "CHOOSE CARD", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            StretchFull(cycleLbl.rectTransform, 4f);
-            AddTextShadow(cycleLbl.gameObject);
+            var pCardPanel = CreateRoundedPanel("PamatoInfoPanel", pLeftColRt, new Color(0.07f, 0.09f, 0.14f, 1f), Vector2.zero);
+            pCardPanel.anchorMin = Vector2.zero;
+            pCardPanel.anchorMax = Vector2.one;
+            pCardPanel.offsetMin = new Vector2(0f, 50f);
+            pCardPanel.offsetMax = Vector2.zero;
+            pCardPanel.GetComponent<Image>().raycastTarget = false;
+            AddOutline(pCardPanel.gameObject, new Color(0.20f, 0.30f, 0.34f), 1.1f);
 
-            // Player Framed 2:3 Collectible Pamato Card Slab
-            var playerCardSlab = CreateCollectibleCardSlab("WagerPlayerCardSlab", playerBox, null, 1, new Vector2(108f, 162f), out _wagerPlayerCardFrame, out _wagerPlayerCardImg);
-            playerCardSlab.anchoredPosition = new Vector2(68f, 10f);
-            AttachWagerCardBadges(playerCardSlab, out _wagerPlayerCardLevelBadge, out _wagerPlayerCardStarsText);
+            var pMicroHdr = CreateText("ActivePamatoHdr", pCardPanel, "ACTIVE PAMATO", 9, FontStyle.Bold, new Color(0.42f, 0.88f, 0.62f), TextAnchor.MiddleLeft);
+            pMicroHdr.rectTransform.anchorMin = new Vector2(0f, 1f);
+            pMicroHdr.rectTransform.anchorMax = new Vector2(1f, 1f);
+            pMicroHdr.rectTransform.offsetMin = new Vector2(12f, -24f);
+            pMicroHdr.rectTransform.offsetMax = new Vector2(-12f, -6f);
 
-            _wagerPlayerCardText = CreateText("WagerPlayerCardTxt", playerBox, "HERO\n[Legendary • Heroes]", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            _wagerPlayerCardText = CreateText("WagerPlayerCardTxt", pCardPanel, "HERO\nLegendary • Heroes", 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             _wagerPlayerCardText.supportRichText = true;
             _wagerPlayerCardText.resizeTextForBestFit = true;
-            _wagerPlayerCardText.resizeTextMinSize = 10;
-            _wagerPlayerCardText.resizeTextMaxSize = 12;
-            _wagerPlayerCardText.rectTransform.anchoredPosition = new Vector2(68f, -102f);
-            _wagerPlayerCardText.rectTransform.sizeDelta = new Vector2(204f, 44f);
+            _wagerPlayerCardText.resizeTextMinSize = 11;
+            _wagerPlayerCardText.resizeTextMaxSize = 14;
+            _wagerPlayerCardText.lineSpacing = 1.15f;
+            _wagerPlayerCardText.rectTransform.anchorMin = new Vector2(0f, 0.34f);
+            _wagerPlayerCardText.rectTransform.anchorMax = new Vector2(1f, 0.82f);
+            _wagerPlayerCardText.rectTransform.offsetMin = new Vector2(12f, 0f);
+            _wagerPlayerCardText.rectTransform.offsetMax = new Vector2(-12f, 0f);
             AddTextShadow(_wagerPlayerCardText.gameObject);
 
-            // RIGHT OPPONENT DUELIST CARD (Fiery Amber Theme — Mirrored!)
-            var oppBox = CreateRoundedPanel("WagerOppBox", window, new Color(0.09f, 0.14f, 0.23f, 1f), new Vector2(392f, 294f));
-            oppBox.anchoredPosition = new Vector2(244f, 68f);
-            AddOutline(oppBox.gameObject, new Color(0.96f, 0.52f, 0.22f), 2.0f);
+            var pDiv = new GameObject("PlayerCardDivider", typeof(RectTransform), typeof(Image));
+            pDiv.transform.SetParent(pCardPanel, false);
+            var pDivRt = pDiv.GetComponent<RectTransform>();
+            pDivRt.anchorMin = new Vector2(0f, 0.32f);
+            pDivRt.anchorMax = new Vector2(1f, 0.32f);
+            pDivRt.offsetMin = new Vector2(10f, 0f);
+            pDivRt.offsetMax = new Vector2(-10f, 1f);
+            pDiv.GetComponent<Image>().color = new Color(0.20f, 0.26f, 0.36f, 1f);
+            pDiv.GetComponent<Image>().raycastTarget = false;
 
-            var oHdrGo = new GameObject("OppHeaderBand", typeof(RectTransform), typeof(Image));
-            oHdrGo.transform.SetParent(oppBox, false);
-            var oHdr = oHdrGo.GetComponent<RectTransform>();
+            var pStatChip = CreateRoundedPanel("PlayerCardStatChip", pCardPanel, new Color(0.05f, 0.07f, 0.11f, 1f), Vector2.zero);
+            pStatChip.anchorMin = new Vector2(0f, 0f);
+            pStatChip.anchorMax = new Vector2(1f, 0.28f);
+            pStatChip.offsetMin = new Vector2(8f, 8f);
+            pStatChip.offsetMax = new Vector2(-8f, -2f);
+            pStatChip.GetComponent<Image>().raycastTarget = false;
+
+            _wagerPlayerCardStatsText = CreateText("PlayerCardStatsTxt", pStatChip, "★ PWR 0 | HP 0 | ATK 0", 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            _wagerPlayerCardStatsText.supportRichText = true;
+            _wagerPlayerCardStatsText.resizeTextForBestFit = true;
+            _wagerPlayerCardStatsText.resizeTextMinSize = 9;
+            _wagerPlayerCardStatsText.resizeTextMaxSize = 11;
+            StretchFull(_wagerPlayerCardStatsText.rectTransform, 4f);
+
+            var cycleBtn = CreateButton("CyclePamatoBtn", pLeftColRt, "CHANGE PAMATO", new Color(0.17f, 0.42f, 0.76f), 12, OpenCardPickerModal);
+            var cyRt = cycleBtn.GetComponent<RectTransform>();
+            cyRt.anchorMin = new Vector2(0f, 0f);
+            cyRt.anchorMax = new Vector2(1f, 0f);
+            cyRt.pivot = new Vector2(0.5f, 0f);
+            cyRt.anchoredPosition = Vector2.zero;
+            cyRt.sizeDelta = new Vector2(0f, 40f);
+            AddOutline(cycleBtn.gameObject, new Color(0.36f, 0.64f, 0.94f), 1.3f);
+            AddMatteBottomLip(cyRt);
+            AddTextShadow(cycleBtn.GetComponentInChildren<Text>().gameObject);
+
+            // Larger Player 2:3 Pamato Card Slab facing center VS
+            var playerCardSlab = CreateCollectibleCardSlab("WagerPlayerCardSlab", pBodyRt, null, 1, new Vector2(118f, 177f), out _wagerPlayerCardFrame, out _wagerPlayerCardImg);
+            playerCardSlab.anchorMin = new Vector2(1f, 0.5f);
+            playerCardSlab.anchorMax = new Vector2(1f, 0.5f);
+            playerCardSlab.anchoredPosition = new Vector2(-62f, 0f);
+            AttachWagerCardBadges(playerCardSlab, out _wagerPlayerCardLevelBadge, out _wagerPlayerCardStarsText);
+
+            // RIGHT OPPONENT DUELIST CARD (Mirrored Unified Header Strip + Facing Pamato Slab)
+            var oppBox = CreateRoundedPanel("WagerOppBox", window, new Color(0.10f, 0.13f, 0.19f, 1f), new Vector2(404f, 296f));
+            oppBox.anchoredPosition = new Vector2(232f, 66f);
+            AddOutline(oppBox.gameObject, new Color(0.92f, 0.52f, 0.22f), 1.6f);
+
+            var oHdr = CreateRoundedPanel("OppHeaderBand", oppBox, new Color(0.06f, 0.08f, 0.13f, 1f), Vector2.zero);
             oHdr.anchorMin = new Vector2(0f, 1f);
             oHdr.anchorMax = new Vector2(1f, 1f);
-            oHdr.offsetMin = new Vector2(3f, -37f);
-            oHdr.offsetMax = new Vector2(-3f, -3f);
-            var oHdrImg = oHdrGo.GetComponent<Image>();
-            oHdrImg.color = new Color(0.28f, 0.14f, 0.10f, 1f);
-            oHdrImg.raycastTarget = false;
+            oHdr.offsetMin = new Vector2(8f, -70f);
+            oHdr.offsetMax = new Vector2(-8f, -8f);
+            oHdr.GetComponent<Image>().raycastTarget = false;
+            AddOutline(oHdr.gameObject, new Color(0.36f, 0.24f, 0.20f), 1.1f);
 
-            var oHdrLineGo = new GameObject("OppHeaderDivider", typeof(RectTransform), typeof(Image));
-            oHdrLineGo.transform.SetParent(oHdr, false);
-            var oHdrLine = oHdrLineGo.GetComponent<RectTransform>();
-            oHdrLine.anchorMin = new Vector2(0f, 0f);
-            oHdrLine.anchorMax = new Vector2(1f, 0f);
-            oHdrLine.offsetMin = new Vector2(0f, 0f);
-            oHdrLine.offsetMax = new Vector2(0f, 1.5f);
-            oHdrLineGo.GetComponent<Image>().color = new Color(0.96f, 0.52f, 0.22f, 0.85f);
-            oHdrLineGo.GetComponent<Image>().raycastTarget = false;
+            var oOddsPill = CreateRoundedPanel("OppOddsPill", oHdr, new Color(0.50f, 0.24f, 0.10f), new Vector2(84f, 24f));
+            oOddsPill.anchorMin = new Vector2(0f, 0.5f);
+            oOddsPill.anchorMax = new Vector2(0f, 0.5f);
+            oOddsPill.anchoredPosition = new Vector2(48f, 0f);
+            oOddsPill.GetComponent<Image>().raycastTarget = false;
+            AddOutline(oOddsPill.gameObject, new Color(0.94f, 0.62f, 0.26f), 1.1f);
+            _wagerOppOddsPillText = CreateText("OOddsTxt", oOddsPill, "50% CHUB", 10, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            _wagerOppOddsPillText.resizeTextForBestFit = true;
+            _wagerOppOddsPillText.resizeTextMinSize = 8;
+            _wagerOppOddsPillText.resizeTextMaxSize = 10;
+            StretchFull(_wagerOppOddsPillText.rectTransform, 3f);
 
-            _wagerOppName = CreateText("WagerOppLbl", oHdr, "OPPONENT", 15, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            _wagerOppName = CreateText("WagerOppLbl", oHdr, "OPPONENT", 15, FontStyle.Bold, Color.white, TextAnchor.MiddleRight);
             _wagerOppName.resizeTextForBestFit = true;
             _wagerOppName.resizeTextMinSize = 11;
             _wagerOppName.resizeTextMaxSize = 15;
-            _wagerOppName.rectTransform.anchorMin = Vector2.zero;
-            _wagerOppName.rectTransform.anchorMax = Vector2.one;
-            _wagerOppName.rectTransform.offsetMin = new Vector2(14f, 2f);
-            _wagerOppName.rectTransform.offsetMax = new Vector2(-114f, -2f);
+            _wagerOppName.verticalOverflow = VerticalWrapMode.Truncate;
+            _wagerOppName.rectTransform.anchorMin = new Vector2(0f, 0.46f);
+            _wagerOppName.rectTransform.anchorMax = new Vector2(1f, 1f);
+            _wagerOppName.rectTransform.offsetMin = new Vector2(98f, 0f);
+            _wagerOppName.rectTransform.offsetMax = new Vector2(-62f, -4f);
             AddTextShadow(_wagerOppName.gameObject);
 
-            var oOddsPill = CreateRoundedPanel("OppOddsPill", oHdr, new Color(0.56f, 0.26f, 0.08f), new Vector2(98f, 24f));
-            oOddsPill.anchorMin = new Vector2(1f, 0.5f);
-            oOddsPill.anchorMax = new Vector2(1f, 0.5f);
-            oOddsPill.anchoredPosition = new Vector2(-58f, 0f);
-            oOddsPill.GetComponent<Image>().raycastTarget = false;
-            AddOutline(oOddsPill.gameObject, new Color(1.0f, 0.72f, 0.30f), 1.3f);
-            _wagerOppOddsPillText = CreateText("OOddsTxt", oOddsPill, "50% CHUB", 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            StretchFull(_wagerOppOddsPillText.rectTransform, 2f);
+            _wagerOppBadgeText = CreateText("WagerOppBadgeTxt", oHdr, "Area • [Story]", 10, FontStyle.Bold, new Color(0.96f, 0.84f, 0.70f), TextAnchor.MiddleRight);
+            _wagerOppBadgeText.resizeTextForBestFit = true;
+            _wagerOppBadgeText.resizeTextMinSize = 8;
+            _wagerOppBadgeText.resizeTextMaxSize = 10;
+            _wagerOppBadgeText.verticalOverflow = VerticalWrapMode.Truncate;
+            _wagerOppBadgeText.rectTransform.anchorMin = new Vector2(0f, 0f);
+            _wagerOppBadgeText.rectTransform.anchorMax = new Vector2(1f, 0.46f);
+            _wagerOppBadgeText.rectTransform.offsetMin = new Vector2(98f, 4f);
+            _wagerOppBadgeText.rectTransform.offsetMax = new Vector2(-62f, 0f);
 
-            // Opponent Framed 2:3 Collectible Pamato Card Slab (facing center VS!)
-            var oppCardSlab = CreateCollectibleCardSlab("WagerOppCardSlab", oppBox, null, 1, new Vector2(108f, 162f), out _wagerOppCardFrame, out _wagerOppCardImg);
-            oppCardSlab.anchoredPosition = new Vector2(-68f, 10f);
+            var oppAvatarFrame = CreateRoundedPanel("WagerOppAvatarFrame", oHdr, new Color(0.07f, 0.09f, 0.14f), new Vector2(46f, 46f));
+            oppAvatarFrame.anchorMin = new Vector2(1f, 0.5f);
+            oppAvatarFrame.anchorMax = new Vector2(1f, 0.5f);
+            oppAvatarFrame.anchoredPosition = new Vector2(-31f, 0f);
+            oppAvatarFrame.GetComponent<Image>().raycastTarget = false;
+            AddOutline(oppAvatarFrame.gameObject, new Color(0.92f, 0.54f, 0.24f), 1.3f);
+            _wagerOppAvatarImg = CreateImage("WagerOppAvatarImg", oppAvatarFrame, null);
+            _wagerOppAvatarImg.preserveAspect = true;
+            StretchFull(_wagerOppAvatarImg.rectTransform, 3f);
+
+            var oBody = new GameObject("OppDuelBody", typeof(RectTransform));
+            oBody.transform.SetParent(oppBox, false);
+            var oBodyRt = oBody.GetComponent<RectTransform>();
+            oBodyRt.anchorMin = Vector2.zero;
+            oBodyRt.anchorMax = Vector2.one;
+            oBodyRt.offsetMin = new Vector2(12f, 10f);
+            oBodyRt.offsetMax = new Vector2(-12f, -76f);
+
+            // Larger Opponent 2:3 Pamato Card Slab facing center VS
+            var oppCardSlab = CreateCollectibleCardSlab("WagerOppCardSlab", oBodyRt, null, 1, new Vector2(118f, 177f), out _wagerOppCardFrame, out _wagerOppCardImg);
+            oppCardSlab.anchorMin = new Vector2(0f, 0.5f);
+            oppCardSlab.anchorMax = new Vector2(0f, 0.5f);
+            oppCardSlab.anchoredPosition = new Vector2(62f, 0f);
             AttachWagerCardBadges(oppCardSlab, out _wagerOppCardLevelBadge, out _wagerOppCardStarsText);
 
-            _wagerOppCardText = CreateText("WagerOppCardTxt", oppBox, "PAMATO\n[Rare • Heroes]", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            var oRightCol = new GameObject("OppInfoColumn", typeof(RectTransform));
+            oRightCol.transform.SetParent(oBodyRt, false);
+            var oRightColRt = oRightCol.GetComponent<RectTransform>();
+            oRightColRt.anchorMin = new Vector2(1f, 0f);
+            oRightColRt.anchorMax = new Vector2(1f, 1f);
+            oRightColRt.offsetMin = new Vector2(-244f, 0f);
+            oRightColRt.offsetMax = Vector2.zero;
+
+            var oCardPanel = CreateRoundedPanel("RivalInfoPanel", oRightColRt, new Color(0.07f, 0.09f, 0.14f, 1f), Vector2.zero);
+            oCardPanel.anchorMin = Vector2.zero;
+            oCardPanel.anchorMax = Vector2.one;
+            oCardPanel.offsetMin = new Vector2(0f, 50f);
+            oCardPanel.offsetMax = Vector2.zero;
+            oCardPanel.GetComponent<Image>().raycastTarget = false;
+            AddOutline(oCardPanel.gameObject, new Color(0.36f, 0.24f, 0.20f), 1.1f);
+
+            var oMicroHdr = CreateText("RivalPamatoHdr", oCardPanel, "RIVAL PAMATO", 9, FontStyle.Bold, new Color(0.96f, 0.66f, 0.34f), TextAnchor.MiddleLeft);
+            oMicroHdr.rectTransform.anchorMin = new Vector2(0f, 1f);
+            oMicroHdr.rectTransform.anchorMax = new Vector2(1f, 1f);
+            oMicroHdr.rectTransform.offsetMin = new Vector2(12f, -24f);
+            oMicroHdr.rectTransform.offsetMax = new Vector2(-12f, -6f);
+
+            _wagerOppCardText = CreateText("WagerOppCardTxt", oCardPanel, "PAMATO\nRare • Heroes", 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             _wagerOppCardText.supportRichText = true;
             _wagerOppCardText.resizeTextForBestFit = true;
-            _wagerOppCardText.resizeTextMinSize = 10;
-            _wagerOppCardText.resizeTextMaxSize = 12;
-            _wagerOppCardText.rectTransform.anchoredPosition = new Vector2(-68f, -102f);
-            _wagerOppCardText.rectTransform.sizeDelta = new Vector2(204f, 44f);
+            _wagerOppCardText.resizeTextMinSize = 11;
+            _wagerOppCardText.resizeTextMaxSize = 14;
+            _wagerOppCardText.lineSpacing = 1.15f;
+            _wagerOppCardText.rectTransform.anchorMin = new Vector2(0f, 0.34f);
+            _wagerOppCardText.rectTransform.anchorMax = new Vector2(1f, 0.82f);
+            _wagerOppCardText.rectTransform.offsetMin = new Vector2(12f, 0f);
+            _wagerOppCardText.rectTransform.offsetMax = new Vector2(-12f, 0f);
             AddTextShadow(_wagerOppCardText.gameObject);
 
-            var oppAvatarFrame = CreateRoundedPanel("WagerOppAvatarFrame", oppBox, new Color(0.06f, 0.10f, 0.18f), new Vector2(94f, 94f));
-            oppAvatarFrame.anchoredPosition = new Vector2(114f, 44f);
-            AddOutline(oppAvatarFrame.gameObject, new Color(0.98f, 0.60f, 0.24f), 1.8f);
-            _wagerOppAvatarImg = CreateImage("WagerOppAvatarImg", oppAvatarFrame, null);
-            StretchFull(_wagerOppAvatarImg.rectTransform, 4f);
+            var oDiv = new GameObject("OppCardDivider", typeof(RectTransform), typeof(Image));
+            oDiv.transform.SetParent(oCardPanel, false);
+            var oDivRt = oDiv.GetComponent<RectTransform>();
+            oDivRt.anchorMin = new Vector2(0f, 0.32f);
+            oDivRt.anchorMax = new Vector2(1f, 0.32f);
+            oDivRt.offsetMin = new Vector2(10f, 0f);
+            oDivRt.offsetMax = new Vector2(-10f, 1f);
+            oDiv.GetComponent<Image>().color = new Color(0.24f, 0.24f, 0.32f, 1f);
+            oDiv.GetComponent<Image>().raycastTarget = false;
 
-            var oppBadgeBox = CreateRoundedPanel("WagerOppBadgeBox", oppBox, new Color(0.06f, 0.10f, 0.17f, 0.96f), new Vector2(138f, 44f));
-            oppBadgeBox.anchoredPosition = new Vector2(114f, -32f);
-            oppBadgeBox.GetComponent<Image>().raycastTarget = false;
-            AddOutline(oppBadgeBox.gameObject, new Color(0.94f, 0.56f, 0.24f, 0.7f), 1f);
-            _wagerOppBadgeText = CreateText("WagerOppBadgeTxt", oppBadgeBox, "Area\n[Story]", 11, FontStyle.Bold, new Color(1.0f, 0.88f, 0.74f), TextAnchor.MiddleCenter);
-            _wagerOppBadgeText.resizeTextForBestFit = true;
-            _wagerOppBadgeText.resizeTextMinSize = 9;
-            _wagerOppBadgeText.resizeTextMaxSize = 11;
-            StretchFull(_wagerOppBadgeText.rectTransform, 4f);
+            var oStatChip = CreateRoundedPanel("OppCardStatChip", oCardPanel, new Color(0.05f, 0.07f, 0.11f, 1f), Vector2.zero);
+            oStatChip.anchorMin = new Vector2(0f, 0f);
+            oStatChip.anchorMax = new Vector2(1f, 0.28f);
+            oStatChip.offsetMin = new Vector2(8f, 8f);
+            oStatChip.offsetMax = new Vector2(-8f, -2f);
+            oStatChip.GetComponent<Image>().raycastTarget = false;
 
-            var oppRewardPill = CreateRoundedPanel("WagerOppRewardPill", oppBox, new Color(0.24f, 0.14f, 0.08f, 0.98f), new Vector2(138f, 38f));
-            oppRewardPill.anchoredPosition = new Vector2(114f, -94f);
+            _wagerOppCardStatsText = CreateText("OppCardStatsTxt", oStatChip, "★ PWR 0 | HP 0 | ATK 0", 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            _wagerOppCardStatsText.supportRichText = true;
+            _wagerOppCardStatsText.resizeTextForBestFit = true;
+            _wagerOppCardStatsText.resizeTextMinSize = 9;
+            _wagerOppCardStatsText.resizeTextMaxSize = 11;
+            StretchFull(_wagerOppCardStatsText.rectTransform, 4f);
+
+            var oppRewardPill = CreateRoundedPanel("WagerOppRewardPill", oRightColRt, new Color(0.18f, 0.13f, 0.07f, 1f), Vector2.zero);
+            oppRewardPill.anchorMin = new Vector2(0f, 0f);
+            oppRewardPill.anchorMax = new Vector2(1f, 0f);
+            oppRewardPill.pivot = new Vector2(0.5f, 0f);
+            oppRewardPill.anchoredPosition = Vector2.zero;
+            oppRewardPill.sizeDelta = new Vector2(0f, 40f);
             oppRewardPill.GetComponent<Image>().raycastTarget = false;
-            AddOutline(oppRewardPill.gameObject, new Color(0.98f, 0.70f, 0.24f), 1.4f);
-            var oppRewardGloss = CreateRoundedPanel("RewardGloss", oppRewardPill, new Color(1f, 1f, 1f, 0.10f), Vector2.zero);
-            oppRewardGloss.anchorMin = new Vector2(0.04f, 0.58f);
-            oppRewardGloss.anchorMax = new Vector2(0.96f, 0.93f);
-            oppRewardGloss.offsetMin = Vector2.zero;
-            oppRewardGloss.offsetMax = Vector2.zero;
-            oppRewardGloss.GetComponent<Image>().raycastTarget = false;
-            _wagerOppRewardPillText = CreateText("OppRewardTxt", oppRewardPill, "BASE WIN: +100c", 11, FontStyle.Bold, new Color(1.0f, 0.90f, 0.42f), TextAnchor.MiddleCenter);
+            AddOutline(oppRewardPill.gameObject, new Color(0.84f, 0.62f, 0.24f), 1.3f);
+            _wagerOppRewardPillText = CreateText("OppRewardTxt", oppRewardPill, "BASE WIN REWARD: +100 COINS", 11, FontStyle.Bold, new Color(1.0f, 0.88f, 0.38f), TextAnchor.MiddleCenter);
             _wagerOppRewardPillText.resizeTextForBestFit = true;
             _wagerOppRewardPillText.resizeTextMinSize = 9;
             _wagerOppRewardPillText.resizeTextMaxSize = 11;
-            StretchFull(_wagerOppRewardPillText.rectTransform, 4f);
+            StretchFull(_wagerOppRewardPillText.rectTransform, 6f);
             AddTextShadow(_wagerOppRewardPillText.gameObject);
 
-            // Center Glowing VS Medallion Badge (layered cleanly on top of gap)
-            var vsBadge = CreateRoundedPanel("VsMedallion", window, new Color(0.07f, 0.10f, 0.18f, 1f), new Vector2(78f, 78f));
-            vsBadge.anchoredPosition = new Vector2(0f, 68f);
+            // Center Matte VS Medallion between the two facing card slabs
+            var vsBadge = CreateRoundedPanel("VsMedallion", window, new Color(0.08f, 0.10f, 0.15f, 1f), new Vector2(64f, 64f));
+            vsBadge.anchoredPosition = new Vector2(0f, 32f);
             vsBadge.GetComponent<Image>().raycastTarget = false;
-            AddOutline(vsBadge.gameObject, new Color(1.0f, 0.84f, 0.24f), 2.8f);
+            AddOutline(vsBadge.gameObject, new Color(0.92f, 0.74f, 0.24f), 2.0f);
 
-            var vsInner = CreateRoundedPanel("VsInner", vsBadge, new Color(0.32f, 0.13f, 0.08f, 1f), Vector2.zero);
-            StretchFull(vsInner, 7f);
+            var vsInner = CreateRoundedPanel("VsInner", vsBadge, new Color(0.24f, 0.12f, 0.08f, 1f), Vector2.zero);
+            StretchFull(vsInner, 5f);
             vsInner.GetComponent<Image>().raycastTarget = false;
-            AddOutline(vsInner.gameObject, new Color(1.0f, 0.58f, 0.20f), 1.4f);
 
-            var vsGloss = CreateRoundedPanel("VsGloss", vsInner, new Color(1f, 1f, 1f, 0.12f), Vector2.zero);
-            vsGloss.anchorMin = new Vector2(0.08f, 0.56f);
-            vsGloss.anchorMax = new Vector2(0.92f, 0.94f);
-            vsGloss.offsetMin = Vector2.zero;
-            vsGloss.offsetMax = Vector2.zero;
-            vsGloss.GetComponent<Image>().raycastTarget = false;
-
-            var vsTxt = CreateText("VsText", vsInner, "VS", 30, FontStyle.Bold, new Color(1.0f, 0.88f, 0.26f), TextAnchor.MiddleCenter);
+            var vsTxt = CreateText("VsText", vsInner, "VS", 24, FontStyle.Bold, new Color(1.0f, 0.86f, 0.26f), TextAnchor.MiddleCenter);
             StretchFull(vsTxt.rectTransform, 2f);
             AddTextShadow(vsTxt.gameObject);
 
-            // Head-to-Head Colored Stat Pills Row
+            // Head-to-Head Stat Comparison Bars Row
             var statRowGo = new GameObject("WagerStatCompareRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             statRowGo.transform.SetParent(window, false);
             var statRowRt = statRowGo.GetComponent<RectTransform>();
             statRowRt.anchoredPosition = new Vector2(0f, -110f);
-            statRowRt.sizeDelta = new Vector2(884f, 44f);
+            statRowRt.sizeDelta = new Vector2(876f, 46f);
             var statHlg = statRowGo.GetComponent<HorizontalLayoutGroup>();
             statHlg.spacing = 12f;
             statHlg.childControlWidth = true;
@@ -1740,28 +1886,28 @@ namespace TeksMaster.UI
             statHlg.childForceExpandWidth = true;
             statHlg.childForceExpandHeight = true;
 
-            _wagerPwrCompareText = CreateWagerStatPill("PwrPill", statRowGo.transform, new Color(1.0f, 0.80f, 0.24f), "POWER: 0 vs 0");
-            _wagerHpCompareText = CreateWagerStatPill("HpPill", statRowGo.transform, new Color(0.34f, 0.92f, 0.56f), "HP: 0 vs 0");
-            _wagerAtkCompareText = CreateWagerStatPill("AtkPill", statRowGo.transform, new Color(1.0f, 0.48f, 0.36f), "ATK: 0 vs 0");
+            _wagerPwrCompareText = CreateWagerStatPill("PwrPill", statRowGo.transform, new Color(0.96f, 0.76f, 0.24f), "POWER: 0 vs 0", out _wagerPwrBarFill);
+            _wagerHpCompareText = CreateWagerStatPill("HpPill", statRowGo.transform, new Color(0.28f, 0.84f, 0.50f), "HP: 0 vs 0", out _wagerHpBarFill);
+            _wagerAtkCompareText = CreateWagerStatPill("AtkPill", statRowGo.transform, new Color(0.94f, 0.46f, 0.34f), "ATK: 0 vs 0", out _wagerAtkBarFill);
 
-            // Recessed Wager Control Deck
-            var wagerDeck = CreateRoundedPanel("WagerControlDeck", window, new Color(0.05f, 0.08f, 0.15f, 0.98f), new Vector2(884f, 114f));
-            wagerDeck.anchoredPosition = new Vector2(0f, -198f);
-            AddOutline(wagerDeck.gameObject, new Color(0.28f, 0.42f, 0.64f), 1.5f);
+            // Matte Wager Control Deck
+            var wagerDeck = CreateRoundedPanel("WagerControlDeck", window, new Color(0.06f, 0.08f, 0.13f, 1f), new Vector2(868f, 110f));
+            wagerDeck.anchoredPosition = new Vector2(0f, -196f);
+            AddOutline(wagerDeck.gameObject, new Color(0.22f, 0.28f, 0.38f), 1.3f);
 
-            _wagerAmountText = CreateText("WagerAmountTxt", wagerDeck, "MATCH WAGER: 100 COINS", 18, FontStyle.Bold, new Color(1.0f, 0.88f, 0.32f), TextAnchor.MiddleCenter);
+            _wagerAmountText = CreateText("WagerAmountTxt", wagerDeck, "MATCH WAGER: 100 COINS", 17, FontStyle.Bold, new Color(1.0f, 0.86f, 0.30f), TextAnchor.MiddleCenter);
             _wagerAmountText.resizeTextForBestFit = true;
             _wagerAmountText.resizeTextMinSize = 13;
-            _wagerAmountText.resizeTextMaxSize = 18;
+            _wagerAmountText.resizeTextMaxSize = 17;
             _wagerAmountText.rectTransform.anchoredPosition = new Vector2(0f, 34f);
-            _wagerAmountText.rectTransform.sizeDelta = new Vector2(844f, 28f);
+            _wagerAmountText.rectTransform.sizeDelta = new Vector2(832f, 26f);
             AddTextShadow(_wagerAmountText.gameObject);
 
             for (int i = 0; i < WagerChipValues.Length; i++)
             {
                 int val = WagerChipValues[i];
                 string chipLabel = val == 0 ? "FREE (0c)" : $"{val} COINS";
-                var chipBtn = CreateButton("Wager_" + val, wagerDeck, chipLabel, new Color(0.18f, 0.27f, 0.42f), 13, () =>
+                var chipBtn = CreateButton("Wager_" + val, wagerDeck, chipLabel, new Color(0.16f, 0.22f, 0.32f), 13, () =>
                 {
                     int maxCoins = PlayerInventory.Instance != null ? PlayerInventory.Instance.Coins : 0;
                     if (val == 0)
@@ -1782,8 +1928,7 @@ namespace TeksMaster.UI
                 var bRt = chipBtn.GetComponent<RectTransform>();
                 bRt.anchoredPosition = new Vector2(-304f + i * 152f, -2f);
                 bRt.sizeDelta = new Vector2(138f, 34f);
-                ApplyButtonTint(chipBtn, new Color(0.18f, 0.27f, 0.42f));
-                AddOutline(chipBtn.gameObject, new Color(0.36f, 0.56f, 0.84f), 1.3f);
+                AddOutline(chipBtn.gameObject, new Color(0.30f, 0.42f, 0.60f), 1.2f);
 
                 _wagerChipImgs[i] = chipBtn.GetComponent<Image>();
                 _wagerChipOutlines[i] = chipBtn.GetComponent<Outline>();
@@ -1797,57 +1942,55 @@ namespace TeksMaster.UI
                 }
             }
 
-            _wagerBonusInfoText = CreateText("WagerBonusTxt", wagerDeck, "", 13, FontStyle.Italic, new Color(0.68f, 0.94f, 0.78f), TextAnchor.MiddleCenter);
+            _wagerBonusInfoText = CreateText("WagerBonusTxt", wagerDeck, "", 12, FontStyle.Italic, new Color(0.70f, 0.88f, 0.78f), TextAnchor.MiddleCenter);
             _wagerBonusInfoText.resizeTextForBestFit = true;
             _wagerBonusInfoText.resizeTextMinSize = 10;
-            _wagerBonusInfoText.resizeTextMaxSize = 13;
+            _wagerBonusInfoText.resizeTextMaxSize = 12;
             _wagerBonusInfoText.rectTransform.anchoredPosition = new Vector2(0f, -38f);
-            _wagerBonusInfoText.rectTransform.sizeDelta = new Vector2(844f, 24f);
+            _wagerBonusInfoText.rectTransform.sizeDelta = new Vector2(832f, 22f);
 
-            // Beveled Primary Action Buttons
-            var startBtn = CreateButton("StartMatchBtn", window, "", new Color(0.16f, 0.72f, 0.32f), 19, () =>
+            // Flat-Matte Primary Action Buttons
+            var startBtn = CreateButton("StartMatchBtn", window, "START FLICK MATCH!", new Color(0.15f, 0.60f, 0.30f), 18, () =>
             {
                 CloseCardPickerModal();
                 _wagerModal.SetActive(false);
                 TeksMatchManager.Instance?.BeginFlickMatch(_selectedWagerAmount);
             });
             var stRt = startBtn.GetComponent<RectTransform>();
-            stRt.anchoredPosition = new Vector2(-102f, -292f);
-            stRt.sizeDelta = new Vector2(300f, 48f);
-            ApplyButtonTint(startBtn, new Color(0.16f, 0.72f, 0.32f));
-            AddOutline(startBtn.gameObject, new Color(0.56f, 1.0f, 0.66f), 2.0f);
-            var stGloss = CreateRoundedPanel("StartGloss", stRt, new Color(1f, 1f, 1f, 0.14f), Vector2.zero);
-            stGloss.anchorMin = new Vector2(0.03f, 0.58f);
-            stGloss.anchorMax = new Vector2(0.97f, 0.94f);
-            stGloss.offsetMin = Vector2.zero;
-            stGloss.offsetMax = Vector2.zero;
-            stGloss.GetComponent<Image>().raycastTarget = false;
-            var stLbl = CreateText("Label", stRt, "START FLICK MATCH!", 19, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            StretchFull(stLbl.rectTransform, 4f);
-            AddTextShadow(stLbl.gameObject);
+            stRt.anchoredPosition = new Vector2(-102f, -288f);
+            stRt.sizeDelta = new Vector2(300f, 46f);
+            AddOutline(startBtn.gameObject, new Color(0.32f, 0.80f, 0.48f), 1.5f);
+            AddMatteBottomLip(stRt);
+            AddTextShadow(startBtn.GetComponentInChildren<Text>().gameObject);
 
-            var cancelBtn = CreateButton("CancelWagerBtn", window, "", new Color(0.56f, 0.20f, 0.24f), 17, () =>
+            var cancelBtn = CreateButton("CancelWagerBtn", window, "CANCEL", new Color(0.56f, 0.18f, 0.20f), 16, () =>
             {
                 CloseCardPickerModal();
                 _wagerModal.SetActive(false);
                 TeksMatchManager.Instance?.CancelChallenge();
             });
             var caRt = cancelBtn.GetComponent<RectTransform>();
-            caRt.anchoredPosition = new Vector2(164f, -292f);
-            caRt.sizeDelta = new Vector2(172f, 48f);
-            ApplyButtonTint(cancelBtn, new Color(0.56f, 0.20f, 0.24f));
-            AddOutline(cancelBtn.gameObject, new Color(0.96f, 0.52f, 0.54f), 1.5f);
-            var caGloss = CreateRoundedPanel("CancelGloss", caRt, new Color(1f, 1f, 1f, 0.12f), Vector2.zero);
-            caGloss.anchorMin = new Vector2(0.04f, 0.58f);
-            caGloss.anchorMax = new Vector2(0.96f, 0.94f);
-            caGloss.offsetMin = Vector2.zero;
-            caGloss.offsetMax = Vector2.zero;
-            caGloss.GetComponent<Image>().raycastTarget = false;
-            var caLbl = CreateText("Label", caRt, "CANCEL", 17, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            StretchFull(caLbl.rectTransform, 4f);
-            AddTextShadow(caLbl.gameObject);
+            caRt.anchoredPosition = new Vector2(164f, -288f);
+            caRt.sizeDelta = new Vector2(172f, 46f);
+            AddOutline(cancelBtn.gameObject, new Color(0.78f, 0.32f, 0.34f), 1.3f);
+            AddMatteBottomLip(caRt);
+            AddTextShadow(cancelBtn.GetComponentInChildren<Text>().gameObject);
 
             _wagerModal.SetActive(false);
+        }
+
+        private static void AddMatteBottomLip(RectTransform rt)
+        {
+            var lip = new GameObject("BottomLip", typeof(RectTransform), typeof(Image));
+            lip.transform.SetParent(rt, false);
+            var lipRt = lip.GetComponent<RectTransform>();
+            lipRt.anchorMin = new Vector2(0f, 0f);
+            lipRt.anchorMax = new Vector2(1f, 0f);
+            lipRt.offsetMin = new Vector2(8f, 0f);
+            lipRt.offsetMax = new Vector2(-8f, 3f);
+            var img = lip.GetComponent<Image>();
+            img.color = new Color(0f, 0f, 0f, 0.26f);
+            img.raycastTarget = false;
         }
 
         private void AttachWagerCardBadges(RectTransform slab, out Text levelBadgeText, out Text starsText)
@@ -1872,29 +2015,44 @@ namespace TeksMaster.UI
             StretchFull(starsText.rectTransform, 1f);
         }
 
-        private Text CreateWagerStatPill(string name, Transform parent, Color accentColor, string initialText)
+        private Text CreateWagerStatPill(string name, Transform parent, Color accentColor, string initialText, out Image barFill)
         {
-            var pill = CreateRoundedPanel(name, parent, new Color(0.05f, 0.09f, 0.16f, 0.98f), new Vector2(280f, 44f));
+            var pill = CreateRoundedPanel(name, parent, new Color(0.06f, 0.09f, 0.14f, 1f), new Vector2(280f, 48f));
             pill.GetComponent<Image>().raycastTarget = false;
-            AddOutline(pill.gameObject, new Color(accentColor.r, accentColor.g, accentColor.b, 0.72f), 1.4f);
-
-            var topAccent = CreateRoundedPanel("TopAccent", pill, accentColor, Vector2.zero);
-            topAccent.anchorMin = new Vector2(0.06f, 1f);
-            topAccent.anchorMax = new Vector2(0.94f, 1f);
-            topAccent.offsetMin = new Vector2(0f, -3f);
-            topAccent.offsetMax = new Vector2(0f, -1f);
-            topAccent.GetComponent<Image>().raycastTarget = false;
+            AddOutline(pill.gameObject, new Color(accentColor.r, accentColor.g, accentColor.b, 0.55f), 1.2f);
 
             var txt = CreateText("StatTxt", pill, initialText, 13, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
             txt.supportRichText = true;
             txt.resizeTextForBestFit = true;
             txt.resizeTextMinSize = 10;
             txt.resizeTextMaxSize = 13;
-            txt.rectTransform.anchorMin = Vector2.zero;
-            txt.rectTransform.anchorMax = Vector2.one;
-            txt.rectTransform.offsetMin = new Vector2(10f, 2f);
-            txt.rectTransform.offsetMax = new Vector2(-10f, -4f);
+            txt.rectTransform.anchorMin = new Vector2(0f, 0.26f);
+            txt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            txt.rectTransform.offsetMin = new Vector2(10f, 0f);
+            txt.rectTransform.offsetMax = new Vector2(-10f, -2f);
             AddTextShadow(txt.gameObject);
+
+            var barTrack = new GameObject("StatBarTrack", typeof(RectTransform), typeof(Image));
+            barTrack.transform.SetParent(pill, false);
+            var trackRt = barTrack.GetComponent<RectTransform>();
+            trackRt.anchorMin = new Vector2(0f, 0f);
+            trackRt.anchorMax = new Vector2(1f, 0f);
+            trackRt.offsetMin = new Vector2(10f, 6f);
+            trackRt.offsetMax = new Vector2(-10f, 11f);
+            barTrack.GetComponent<Image>().color = new Color(0.55f, 0.28f, 0.20f, 0.88f);
+            barTrack.GetComponent<Image>().raycastTarget = false;
+
+            var fillGo = new GameObject("StatBarFill", typeof(RectTransform), typeof(Image));
+            fillGo.transform.SetParent(trackRt, false);
+            var fillRt = fillGo.GetComponent<RectTransform>();
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = new Vector2(0.5f, 1f);
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+            barFill = fillGo.GetComponent<Image>();
+            barFill.color = accentColor;
+            barFill.raycastTarget = false;
+
             return txt;
         }
 
@@ -2249,27 +2407,32 @@ namespace TeksMaster.UI
 
         private void CreateToastBanner()
         {
-            _toastPanel = CreateRoundedPanel("ToastBanner", _canvas.transform, new Color(0.06f, 0.10f, 0.17f, 0.96f), new Vector2(740f, 54f)).gameObject;
+            _toastPanel = CreateRoundedPanel("ToastBanner", _canvas.transform, new Color(0.09f, 0.11f, 0.16f, 0.98f), new Vector2(700f, 56f)).gameObject;
             var rt = _toastPanel.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -94f);
-            AddOutline(_toastPanel, new Color(0.95f, 0.78f, 0.24f), 2f);
+            AddOutline(_toastPanel, new Color(0.28f, 0.34f, 0.44f), 1.4f);
+            AddMatteBottomLip(rt);
 
-            var topGloss = CreateRoundedPanel("ToastGloss", rt, new Color(1f, 1f, 1f, 0.08f), Vector2.zero);
-            topGloss.anchorMin = new Vector2(0.02f, 0.60f);
-            topGloss.anchorMax = new Vector2(0.98f, 0.94f);
-            topGloss.offsetMin = Vector2.zero;
-            topGloss.offsetMax = Vector2.zero;
-            topGloss.GetComponent<Image>().raycastTarget = false;
+            var leftAccent = new GameObject("ToastAccentBar", typeof(RectTransform), typeof(Image));
+            leftAccent.transform.SetParent(rt, false);
+            var acRt = leftAccent.GetComponent<RectTransform>();
+            acRt.anchorMin = new Vector2(0f, 0f);
+            acRt.anchorMax = new Vector2(0f, 1f);
+            acRt.offsetMin = new Vector2(0f, 6f);
+            acRt.offsetMax = new Vector2(5f, -6f);
+            var acImg = leftAccent.GetComponent<Image>();
+            acImg.color = new Color(0.95f, 0.76f, 0.24f);
+            acImg.raycastTarget = false;
 
-            _toastText = CreateText("ToastLabel", rt, "", 17, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            _toastText = CreateText("ToastLabel", rt, "", 16, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
             _toastText.resizeTextForBestFit = true;
             _toastText.resizeTextMinSize = 12;
-            _toastText.resizeTextMaxSize = 17;
+            _toastText.resizeTextMaxSize = 16;
             _toastText.lineSpacing = 1.15f;
-            StretchFull(_toastText.rectTransform, 12f);
+            StretchFull(_toastText.rectTransform, 14f);
             AddTextShadow(_toastText.gameObject);
 
             var chipsRow = new GameObject("ToastCurrencyChips", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -2293,9 +2456,9 @@ namespace TeksMaster.UI
                 chipsRow.transform,
                 "coin",
                 "+0",
-                new Color(0.16f, 0.12f, 0.05f, 0.98f),
-                new Color(0.98f, 0.78f, 0.22f),
-                new Color(1.0f, 0.90f, 0.36f),
+                new Color(0.14f, 0.12f, 0.06f, 1f),
+                new Color(0.84f, 0.66f, 0.20f),
+                new Color(1.0f, 0.88f, 0.36f),
                 new Vector2(98f, 32f),
                 14,
                 18f,
@@ -2309,9 +2472,9 @@ namespace TeksMaster.UI
                 chipsRow.transform,
                 "gem",
                 "+0",
-                new Color(0.05f, 0.13f, 0.22f, 0.98f),
-                new Color(0.32f, 0.86f, 1.0f),
-                new Color(0.46f, 0.96f, 1.0f),
+                new Color(0.06f, 0.12f, 0.18f, 1f),
+                new Color(0.28f, 0.72f, 0.90f),
+                new Color(0.46f, 0.92f, 1.0f),
                 new Vector2(88f, 32f),
                 14,
                 18f,
@@ -3244,21 +3407,13 @@ namespace TeksMaster.UI
 
         private void CreateTopCenterActionDock()
         {
-            // Top-Center Quick Action Dock (Inventory, Fusion Lab & Missions with refined glass styling)
-            var dock = CreateRoundedPanel("TopCenterActionDock", _canvas.transform, new Color(0.06f, 0.10f, 0.17f, 0.94f), new Vector2(630f, 60f));
+            // Top-Center Quick Action Dock (Inventory, Fusion Lab & Missions)
+            var dock = CreateRoundedPanel("TopCenterActionDock", _gameplayHudRoot.transform, new Color(0.08f, 0.11f, 0.16f, 0.95f), new Vector2(630f, 60f));
             dock.anchorMin = new Vector2(0.5f, 1f);
             dock.anchorMax = new Vector2(0.5f, 1f);
             dock.pivot = new Vector2(0.5f, 1f);
             dock.anchoredPosition = new Vector2(0f, -18f);
-            AddOutline(dock.gameObject, new Color(0.38f, 0.54f, 0.78f), 2f);
-
-            // Subtle inner glass highlight along top edge of dock
-            var dockRim = CreateRoundedPanel("DockTopRim", dock, new Color(1f, 1f, 1f, 0.11f), Vector2.zero);
-            dockRim.anchorMin = new Vector2(0.02f, 1f);
-            dockRim.anchorMax = new Vector2(0.98f, 1f);
-            dockRim.offsetMin = new Vector2(0f, -4f);
-            dockRim.offsetMax = new Vector2(0f, -1f);
-            dockRim.GetComponent<Image>().raycastTarget = false;
+            AddOutline(dock.gameObject, new Color(0.32f, 0.44f, 0.62f), 1.8f);
 
             var rowGo = new GameObject("DockButtonsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             rowGo.transform.SetParent(dock, false);
@@ -3594,13 +3749,6 @@ namespace TeksMaster.UI
             artImg.preserveAspect = false;
             StretchFull(artImg.rectTransform, 2f);
 
-            var gloss = CreateRoundedPanel("CardGloss", innerMatte, new Color(1f, 1f, 1f, 0.08f), Vector2.zero);
-            gloss.anchorMin = new Vector2(0.06f, 0.90f);
-            gloss.anchorMax = new Vector2(0.94f, 0.97f);
-            gloss.offsetMin = Vector2.zero;
-            gloss.offsetMax = Vector2.zero;
-            gloss.GetComponent<Image>().raycastTarget = false;
-
             return slab;
         }
 
@@ -3639,10 +3787,6 @@ namespace TeksMaster.UI
                 }
             }
 
-            for (int i = 0; i < _shopSlotCanvasGroups.Length; i++)
-            {
-                _shopSlotCanvasGroups[i] = null;
-            }
             for (int i = _shopSlotsContainer.childCount - 1; i >= 0; i--)
             {
                 Destroy(_shopSlotsContainer.GetChild(i).gameObject);
@@ -3656,11 +3800,11 @@ namespace TeksMaster.UI
 
                 Color rarityCol = TeksDatabase.GetRarityColor(slot.Card.Rarity);
                 Color cabinetBg = slot.IsSuperSlot
-                    ? new Color(0.17f, 0.13f, 0.08f, 1f)
-                    : Color.Lerp(new Color(0.08f, 0.11f, 0.19f, 1f), rarityCol, 0.14f);
+                    ? new Color(0.15f, 0.12f, 0.08f, 1f)
+                    : Color.Lerp(new Color(0.09f, 0.11f, 0.17f, 1f), rarityCol, 0.12f);
                 Color borderCol = slot.IsFlashSale
-                    ? new Color(0.98f, 0.30f, 0.24f)
-                    : (slot.IsSuperSlot ? new Color(1.0f, 0.84f, 0.22f) : rarityCol);
+                    ? new Color(0.94f, 0.30f, 0.24f)
+                    : (slot.IsSuperSlot ? new Color(0.96f, 0.78f, 0.22f) : rarityCol);
 
                 var box = new GameObject("ShopSlot_" + i, typeof(RectTransform), typeof(Image));
                 box.transform.SetParent(_shopSlotsContainer, false);
@@ -3668,22 +3812,7 @@ namespace TeksMaster.UI
                 boxImg.sprite = CardArtGenerator.GetRoundedPanelSprite();
                 boxImg.type = Image.Type.Sliced;
                 boxImg.color = cabinetBg;
-                AddOutline(box, borderCol, (slot.IsSuperSlot || slot.IsFlashSale) ? 2.6f : 2.0f);
-
-                var slotCg = box.AddComponent<CanvasGroup>();
-                if (i < _shopSlotCanvasGroups.Length)
-                {
-                    _shopSlotCanvasGroups[i] = slotCg;
-                    if (slot.IsSoldOut)
-                    {
-                        slotCg.alpha = _shopSlotFadeTimers[i] > 0f ? 1f : SlotSoldFinalAlpha;
-                    }
-                    else
-                    {
-                        _shopSlotFadeTimers[i] = 0f;
-                        slotCg.alpha = 1f;
-                    }
-                }
+                AddOutline(box, borderCol, (slot.IsSuperSlot || slot.IsFlashSale) ? 2.2f : 1.6f);
 
                 var boxRt = box.GetComponent<RectTransform>();
 
@@ -3698,8 +3827,8 @@ namespace TeksMaster.UI
                 var ribbonRt = CreateRoundedPanel("SlotRibbon", boxRt, ribbonBg, Vector2.zero);
                 ribbonRt.anchorMin = new Vector2(0f, 1f);
                 ribbonRt.anchorMax = new Vector2(1f, 1f);
-                ribbonRt.offsetMin = new Vector2(8f, -30f);
-                ribbonRt.offsetMax = new Vector2(-8f, -6f);
+                ribbonRt.offsetMin = new Vector2(8f, -34f);
+                ribbonRt.offsetMax = new Vector2(-8f, -8f);
                 ribbonRt.GetComponent<Image>().raycastTarget = false;
                 AddOutline(ribbonRt.gameObject, new Color(borderCol.r, borderCol.g, borderCol.b, 0.72f), 1f);
 
@@ -3711,11 +3840,11 @@ namespace TeksMaster.UI
                 AddTextShadow(slotTagTxt.gameObject);
 
                 // Left Framed Collectible 2:3 Card Slab (Zero sidebars!)
-                var slab = CreateCollectibleCardSlab("CardPreview", boxRt, slot.Card, 1, new Vector2(106f, 159f), out _, out _);
+                var slab = CreateCollectibleCardSlab("CardPreview", boxRt, slot.Card, 1, new Vector2(104f, 156f), out _, out _);
                 slab.anchorMin = new Vector2(0f, 1f);
                 slab.anchorMax = new Vector2(0f, 1f);
                 slab.pivot = new Vector2(0f, 1f);
-                slab.anchoredPosition = new Vector2(12f, -36f);
+                slab.anchoredPosition = new Vector2(12f, -42f);
 
                 // Top-left Power Badge on card slab
                 var pwrBadge = CreateRoundedPanel("PowerBadge", slab, new Color(0.05f, 0.08f, 0.14f, 0.92f), new Vector2(40f, 18f));
@@ -3755,40 +3884,31 @@ namespace TeksMaster.UI
                 scrimTxt.resizeTextMaxSize = 9;
                 StretchFull(scrimTxt.rectTransform, 1f);
 
-                if (slot.IsSoldOut)
-                {
-                    var soldOverlay = CreateRoundedPanel("SoldOverlay", slab, new Color(0.02f, 0.04f, 0.08f, 0.74f), Vector2.zero);
-                    StretchFull(soldOverlay, 2f);
-                    soldOverlay.GetComponent<Image>().raycastTarget = false;
-                    var soldTxt = CreateText("SoldTxt", soldOverlay, "SOLD\nOUT", 18, FontStyle.Bold, new Color(1.0f, 0.84f, 0.30f), TextAnchor.MiddleCenter);
-                    StretchFull(soldTxt.rectTransform, 4f);
-                    AddTextShadow(soldTxt.gameObject);
-                }
-
                 // Right Spec Column (Name, Compact Rarity Pill, Category, Combat Stats, Ownership)
                 var cardName = CreateText("Name", boxRt, slot.Card.Name, 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
                 cardName.resizeTextForBestFit = true;
                 cardName.resizeTextMinSize = 11;
                 cardName.resizeTextMaxSize = 14;
+                cardName.lineSpacing = 1.15f;
                 cardName.verticalOverflow = VerticalWrapMode.Truncate;
                 cardName.rectTransform.anchorMin = new Vector2(0f, 1f);
                 cardName.rectTransform.anchorMax = new Vector2(1f, 1f);
-                cardName.rectTransform.offsetMin = new Vector2(126f, -74f);
-                cardName.rectTransform.offsetMax = new Vector2(-10f, -36f);
+                cardName.rectTransform.offsetMin = new Vector2(128f, -72f);
+                cardName.rectTransform.offsetMax = new Vector2(-12f, -42f);
                 AddTextShadow(cardName.gameObject);
 
-                var rarityPill = CreateRoundedPanel("RarityPill", boxRt, Color.Lerp(rarityCol, Color.black, 0.30f), new Vector2(96f, 20f));
+                var rarityPill = CreateRoundedPanel("RarityPill", boxRt, Color.Lerp(rarityCol, Color.black, 0.30f), new Vector2(98f, 22f));
                 rarityPill.anchorMin = new Vector2(0f, 1f);
                 rarityPill.anchorMax = new Vector2(0f, 1f);
                 rarityPill.pivot = new Vector2(0f, 1f);
-                rarityPill.anchoredPosition = new Vector2(126f, -78f);
+                rarityPill.anchoredPosition = new Vector2(128f, -78f);
                 rarityPill.GetComponent<Image>().raycastTarget = false;
                 AddOutline(rarityPill.gameObject, rarityCol, 1.2f);
                 var rarityTxt = CreateText("RarityTxt", rarityPill, TeksDatabase.GetRarityName(slot.Card.Rarity).ToUpper(), 10, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
                 rarityTxt.resizeTextForBestFit = true;
                 rarityTxt.resizeTextMinSize = 8;
                 rarityTxt.resizeTextMaxSize = 10;
-                StretchFull(rarityTxt.rectTransform, 2f);
+                StretchFull(rarityTxt.rectTransform, 3f);
 
                 var catTxt = CreateText("Category", boxRt, TeksDatabase.GetCategoryName(slot.Card.Category).ToUpper(), 11, FontStyle.Bold, new Color(0.56f, 0.83f, 1.0f), TextAnchor.MiddleLeft);
                 catTxt.resizeTextForBestFit = true;
@@ -3796,14 +3916,14 @@ namespace TeksMaster.UI
                 catTxt.resizeTextMaxSize = 11;
                 catTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
                 catTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
-                catTxt.rectTransform.offsetMin = new Vector2(126f, -120f);
-                catTxt.rectTransform.offsetMax = new Vector2(-10f, -101f);
+                catTxt.rectTransform.offsetMin = new Vector2(128f, -124f);
+                catTxt.rectTransform.offsetMax = new Vector2(-12f, -106f);
 
                 var statChip1 = CreateRoundedPanel("StatChip1", boxRt, new Color(0.05f, 0.08f, 0.14f, 0.92f), Vector2.zero);
                 statChip1.anchorMin = new Vector2(0f, 1f);
                 statChip1.anchorMax = new Vector2(1f, 1f);
-                statChip1.offsetMin = new Vector2(126f, -148f);
-                statChip1.offsetMax = new Vector2(-10f, -124f);
+                statChip1.offsetMin = new Vector2(128f, -158f);
+                statChip1.offsetMax = new Vector2(-12f, -132f);
                 statChip1.GetComponent<Image>().raycastTarget = false;
                 AddOutline(statChip1.gameObject, new Color(0.24f, 0.34f, 0.50f), 1f);
                 var statTxt1 = CreateText("StatTxt1", statChip1, $"<color=#6FF29D>HP {slot.Card.BaseHP}</color>  •  <color=#FF9E70>ATK {slot.Card.BaseAtk}</color>", 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
@@ -3811,7 +3931,7 @@ namespace TeksMaster.UI
                 statTxt1.resizeTextForBestFit = true;
                 statTxt1.resizeTextMinSize = 9;
                 statTxt1.resizeTextMaxSize = 11;
-                StretchFull(statTxt1.rectTransform, 4f);
+                StretchFull(statTxt1.rectTransform, 6f);
 
                 var ownedCard = inv != null ? inv.GetOwnedCard(slot.Card.Id) : null;
                 string ownTag = ownedCard == null
@@ -3821,8 +3941,8 @@ namespace TeksMaster.UI
                 var statChip2 = CreateRoundedPanel("StatChip2", boxRt, new Color(0.05f, 0.08f, 0.14f, 0.92f), Vector2.zero);
                 statChip2.anchorMin = new Vector2(0f, 1f);
                 statChip2.anchorMax = new Vector2(1f, 1f);
-                statChip2.offsetMin = new Vector2(126f, -176f);
-                statChip2.offsetMax = new Vector2(-10f, -152f);
+                statChip2.offsetMin = new Vector2(128f, -190f);
+                statChip2.offsetMax = new Vector2(-12f, -164f);
                 statChip2.GetComponent<Image>().raycastTarget = false;
                 AddOutline(statChip2.gameObject, new Color(0.24f, 0.34f, 0.50f), 1f);
                 var statTxt2 = CreateText("StatTxt2", statChip2, $"PWR {slot.Card.BasePower}  •  {ownTag}", 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
@@ -3830,7 +3950,7 @@ namespace TeksMaster.UI
                 statTxt2.resizeTextForBestFit = true;
                 statTxt2.resizeTextMinSize = 9;
                 statTxt2.resizeTextMaxSize = 11;
-                StretchFull(statTxt2.rectTransform, 4f);
+                StretchFull(statTxt2.rectTransform, 6f);
 
                 var tagLineTxt = CreateText("Tagline", boxRt, $"\"{slot.Card.Tagline}\"", 10, FontStyle.Italic, new Color(0.70f, 0.80f, 0.92f), TextAnchor.MiddleLeft);
                 tagLineTxt.resizeTextForBestFit = true;
@@ -3839,12 +3959,13 @@ namespace TeksMaster.UI
                 tagLineTxt.verticalOverflow = VerticalWrapMode.Truncate;
                 tagLineTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
                 tagLineTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
-                tagLineTxt.rectTransform.offsetMin = new Vector2(126f, -198f);
-                tagLineTxt.rectTransform.offsetMax = new Vector2(-10f, -179f);
+                tagLineTxt.rectTransform.offsetMin = new Vector2(128f, -216f);
+                tagLineTxt.rectTransform.offsetMax = new Vector2(-12f, -196f);
 
                 // Bottom Tactile Buy Button
                 int capturedIdx = i;
                 var capturedCard = slot.Card;
+                int capturedPrice = slot.Price;
                 string btnLabel = slot.IsSoldOut
                     ? "SOLD OUT"
                     : (slot.IsFlashSale ? $"SALE {slot.Price}c (Was {slot.OriginalPrice}c)" : $"BUY  •  {slot.Price} COINS");
@@ -3861,11 +3982,7 @@ namespace TeksMaster.UI
                     {
                         TeksAudioManager.Instance?.PlayCoinClink();
                         ShowToast(msg);
-                        if (capturedIdx >= 0 && capturedIdx < _shopSlotFadeTimers.Length)
-                        {
-                            _shopSlotFadeTimers[capturedIdx] = SlotSoldHoldDuration + SlotSoldFadeDuration;
-                        }
-                        RenderPackReveal($"CARD BOUGHT! {capturedCard.Name} added to your Collection:", new List<TeksCardDefinition> { capturedCard });
+                        RenderPackReveal($"CARD PURCHASED!  {capturedCard.Name.ToUpper()}  (-{capturedPrice:N0} COINS)", new List<TeksCardDefinition> { capturedCard });
                         PopulateShopModal();
                     }
                     else
@@ -3876,20 +3993,13 @@ namespace TeksMaster.UI
                 var bRt = buyBtn.GetComponent<RectTransform>();
                 bRt.anchorMin = new Vector2(0f, 0f);
                 bRt.anchorMax = new Vector2(1f, 0f);
-                bRt.offsetMin = new Vector2(10f, 8f);
-                bRt.offsetMax = new Vector2(-10f, 44f);
+                bRt.offsetMin = new Vector2(10f, 10f);
+                bRt.offsetMax = new Vector2(-10f, 48f);
                 ApplyButtonTint(buyBtn, btnCol);
                 AddOutline(buyBtn.gameObject, btnOutlineCol, 1.4f);
 
                 if (!slot.IsSoldOut)
                 {
-                    var buyGloss = CreateRoundedPanel("BuyGloss", bRt, new Color(1f, 1f, 1f, 0.14f), Vector2.zero);
-                    buyGloss.anchorMin = new Vector2(0.03f, 0.60f);
-                    buyGloss.anchorMax = new Vector2(0.97f, 0.94f);
-                    buyGloss.offsetMin = Vector2.zero;
-                    buyGloss.offsetMax = Vector2.zero;
-                    buyGloss.GetComponent<Image>().raycastTarget = false;
-
                     var coinIc = CreateImage("CoinIc", bRt, CardArtGenerator.GetUIIconSprite("coin"));
                     coinIc.rectTransform.anchorMin = new Vector2(0f, 0.5f);
                     coinIc.rectTransform.anchorMax = new Vector2(0f, 0.5f);
@@ -3908,6 +4018,25 @@ namespace TeksMaster.UI
                 AddTextShadow(buyLbl.gameObject);
 
                 buyBtn.interactable = !slot.IsSoldOut;
+
+                if (slot.IsSoldOut)
+                {
+                    var soldOverlay = CreateRoundedPanel("SoldOverlay", boxRt, new Color(0.03f, 0.04f, 0.07f, 0.84f), Vector2.zero);
+                    StretchFull(soldOverlay, 2f);
+                    soldOverlay.GetComponent<Image>().raycastTarget = false;
+
+                    var soldBadge = CreateRoundedPanel("SoldBadge", soldOverlay, new Color(0.08f, 0.09f, 0.13f, 0.98f), new Vector2(166f, 48f));
+                    soldBadge.anchorMin = new Vector2(0.5f, 0.5f);
+                    soldBadge.anchorMax = new Vector2(0.5f, 0.5f);
+                    soldBadge.pivot = new Vector2(0.5f, 0.5f);
+                    soldBadge.anchoredPosition = Vector2.zero;
+                    soldBadge.GetComponent<Image>().raycastTarget = false;
+                    AddOutline(soldBadge.gameObject, new Color(0.88f, 0.70f, 0.24f), 2.0f);
+
+                    var soldTxt = CreateText("SoldTxt", soldBadge, "SOLD OUT", 22, FontStyle.Bold, new Color(1.0f, 0.86f, 0.34f), TextAnchor.MiddleCenter);
+                    StretchFull(soldTxt.rectTransform, 4f);
+                    AddTextShadow(soldTxt.gameObject);
+                }
             }
         }
 
@@ -3962,9 +4091,8 @@ namespace TeksMaster.UI
             if (_packRevealHeader != null)
             {
                 _packRevealHeader.text = headerText;
-                var hc = _packRevealHeader.color;
-                hc.a = 1f;
-                _packRevealHeader.color = hc;
+                _packRevealHeader.fontStyle = FontStyle.Bold;
+                _packRevealHeader.color = new Color(1.0f, 0.88f, 0.36f, 1f);
             }
             if (_packRevealCanvasGroup != null)
             {
@@ -3995,125 +4123,20 @@ namespace TeksMaster.UI
                 containerHlg.childAlignment = TextAnchor.MiddleCenter;
             }
 
-            float availableW = 1080f - Mathf.Max(0, count - 1) * spacing;
-            float tileW = Mathf.Clamp(availableW / Mathf.Max(1, count), 206f, 326f);
-            bool compactTile = tileW < 232f;
-
-            foreach (var card in drawn)
+            if (count == 1 && drawn[0] != null)
             {
-                if (card == null) continue;
-                Color rarityCol = TeksDatabase.GetRarityColor(card.Rarity);
-                Color tileBg = Color.Lerp(new Color(0.08f, 0.11f, 0.19f, 1f), rarityCol, 0.16f);
+                BuildSinglePurchaseShowcase(drawn[0]);
+            }
+            else
+            {
+                float availableW = 1080f - Mathf.Max(0, count - 1) * spacing;
+                float tileW = Mathf.Clamp(availableW / Mathf.Max(1, count), 206f, 290f);
 
-                var cardPill = new GameObject("Drawn_" + card.Id, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-                cardPill.transform.SetParent(_packRevealContainer, false);
-
-                var le = cardPill.GetComponent<LayoutElement>();
-                le.preferredWidth = tileW;
-                le.minWidth = tileW;
-
-                var pillImg = cardPill.GetComponent<Image>();
-                pillImg.sprite = CardArtGenerator.GetRoundedPanelSprite();
-                pillImg.type = Image.Type.Sliced;
-                pillImg.color = tileBg;
-                AddOutline(cardPill, rarityCol, 2.2f);
-
-                var pillRt = cardPill.GetComponent<RectTransform>();
-                pillRt.sizeDelta = new Vector2(tileW, 132f);
-
-                // Left vertical rarity accent bar & top glass rim
-                var accentBar = CreateRoundedPanel("RarityAccentBar", pillRt, rarityCol, Vector2.zero);
-                accentBar.anchorMin = new Vector2(0f, 0f);
-                accentBar.anchorMax = new Vector2(0f, 1f);
-                accentBar.offsetMin = new Vector2(4f, 8f);
-                accentBar.offsetMax = new Vector2(8f, -8f);
-                accentBar.GetComponent<Image>().raycastTarget = false;
-
-                var topRim = CreateRoundedPanel("TopRim", pillRt, new Color(1f, 1f, 1f, 0.09f), Vector2.zero);
-                topRim.anchorMin = new Vector2(0.02f, 0.91f);
-                topRim.anchorMax = new Vector2(0.98f, 0.98f);
-                topRim.offsetMin = Vector2.zero;
-                topRim.offsetMax = Vector2.zero;
-                topRim.GetComponent<Image>().raycastTarget = false;
-
-                // Fixed 2:3 Collectible Card Portrait Slab (Zero sidebars!)
-                var thumbFrame = CreateCollectibleCardSlab("ThumbFrame", pillRt, card, 1, new Vector2(74f, 111f), out _, out _);
-                thumbFrame.anchorMin = new Vector2(0f, 0.5f);
-                thumbFrame.anchorMax = new Vector2(0f, 0.5f);
-                thumbFrame.anchoredPosition = new Vector2(50f, 0f);
-
-                var miniScrim = CreateRoundedPanel("MiniScrim", thumbFrame, new Color(0.03f, 0.05f, 0.10f, 0.86f), Vector2.zero);
-                miniScrim.anchorMin = new Vector2(0f, 0f);
-                miniScrim.anchorMax = new Vector2(1f, 0f);
-                miniScrim.offsetMin = new Vector2(3.5f, 3.5f);
-                miniScrim.offsetMax = new Vector2(-3.5f, 16f);
-                miniScrim.GetComponent<Image>().raycastTarget = false;
-                var miniLvlTxt = CreateText("MiniLvl", miniScrim, "LV.1 CARD", 8, FontStyle.Bold, new Color(1.0f, 0.88f, 0.34f), TextAnchor.MiddleCenter);
-                miniLvlTxt.resizeTextForBestFit = true;
-                miniLvlTxt.resizeTextMinSize = 7;
-                miniLvlTxt.resizeTextMaxSize = 8;
-                StretchFull(miniLvlTxt.rectTransform, 1f);
-
-                // Right Column: Name, Compact Rarity Tag + Power Chip, Category & Stats
-                var nameTxt = CreateText("CardName", pillRt, card.Name, 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
-                nameTxt.resizeTextForBestFit = true;
-                nameTxt.resizeTextMinSize = 10;
-                nameTxt.resizeTextMaxSize = 14;
-                nameTxt.verticalOverflow = VerticalWrapMode.Truncate;
-                nameTxt.rectTransform.anchorMin = new Vector2(0f, 0.65f);
-                nameTxt.rectTransform.anchorMax = new Vector2(1f, 0.95f);
-                nameTxt.rectTransform.offsetMin = new Vector2(95f, 0f);
-                nameTxt.rectTransform.offsetMax = new Vector2(-8f, -4f);
-                AddTextShadow(nameTxt.gameObject);
-
-                float rarityPillW = compactTile ? 58f : 74f;
-                var rarityPill = CreateRoundedPanel("RarityPill", pillRt, Color.Lerp(rarityCol, Color.black, 0.30f), new Vector2(rarityPillW, 20f));
-                rarityPill.anchorMin = new Vector2(0f, 0.50f);
-                rarityPill.anchorMax = new Vector2(0f, 0.50f);
-                rarityPill.pivot = new Vector2(0f, 0.5f);
-                rarityPill.anchoredPosition = new Vector2(95f, -3f);
-                rarityPill.GetComponent<Image>().raycastTarget = false;
-                AddOutline(rarityPill.gameObject, rarityCol, 1.2f);
-
-                var rarityTxt = CreateText("RarityTxt", rarityPill, TeksDatabase.GetRarityName(card.Rarity).ToUpper(), 10, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-                rarityTxt.resizeTextForBestFit = true;
-                rarityTxt.resizeTextMinSize = 8;
-                rarityTxt.resizeTextMaxSize = 10;
-                StretchFull(rarityTxt.rectTransform, 2f);
-
-                float pwrChipW = compactTile ? 38f : 44f;
-                var pwrChip = CreateRoundedPanel("PowerChip", pillRt, new Color(0.22f, 0.16f, 0.05f, 1f), new Vector2(pwrChipW, 20f));
-                pwrChip.anchorMin = new Vector2(0f, 0.50f);
-                pwrChip.anchorMax = new Vector2(0f, 0.50f);
-                pwrChip.pivot = new Vector2(0f, 0.5f);
-                pwrChip.anchoredPosition = new Vector2(95f + rarityPillW + 4f, -3f);
-                pwrChip.GetComponent<Image>().raycastTarget = false;
-                AddOutline(pwrChip.gameObject, new Color(1.0f, 0.82f, 0.24f), 1.1f);
-
-                var pwrTxt = CreateText("PwrTxt", pwrChip, $"★{card.BasePower}", 10, FontStyle.Bold, new Color(1.0f, 0.88f, 0.30f), TextAnchor.MiddleCenter);
-                pwrTxt.resizeTextForBestFit = true;
-                pwrTxt.resizeTextMinSize = 8;
-                pwrTxt.resizeTextMaxSize = 10;
-                StretchFull(pwrTxt.rectTransform, 2f);
-
-                var catTxt = CreateText("CatTxt", pillRt, TeksDatabase.GetCategoryName(card.Category).ToUpper(), 11, FontStyle.Bold, new Color(0.56f, 0.83f, 1.0f), TextAnchor.MiddleLeft);
-                catTxt.resizeTextForBestFit = true;
-                catTxt.resizeTextMinSize = 9;
-                catTxt.resizeTextMaxSize = 11;
-                catTxt.rectTransform.anchorMin = new Vector2(0f, 0.21f);
-                catTxt.rectTransform.anchorMax = new Vector2(1f, 0.37f);
-                catTxt.rectTransform.offsetMin = new Vector2(95f, 0f);
-                catTxt.rectTransform.offsetMax = new Vector2(-8f, 0f);
-
-                var statsTxt = CreateText("StatsTxt", pillRt, $"<color=#6FF29D>HP {card.BaseHP}</color>  •  <color=#FF9E70>ATK {card.BaseAtk}</color>", 11, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
-                statsTxt.supportRichText = true;
-                statsTxt.resizeTextForBestFit = true;
-                statsTxt.resizeTextMinSize = 9;
-                statsTxt.resizeTextMaxSize = 11;
-                statsTxt.rectTransform.anchorMin = new Vector2(0f, 0.04f);
-                statsTxt.rectTransform.anchorMax = new Vector2(1f, 0.21f);
-                statsTxt.rectTransform.offsetMin = new Vector2(95f, 2f);
-                statsTxt.rectTransform.offsetMax = new Vector2(-8f, 0f);
+                foreach (var card in drawn)
+                {
+                    if (card == null) continue;
+                    BuildPackRevealCompactTile(card, tileW);
+                }
             }
 
             var rowRt = _packRevealContainer as RectTransform;
@@ -4121,6 +4144,315 @@ namespace TeksMaster.UI
             {
                 LayoutRebuilder.ForceRebuildLayoutImmediate(rowRt);
             }
+        }
+
+        private void BuildSinglePurchaseShowcase(TeksCardDefinition card)
+        {
+            const float tileW = 760f;
+            const float tileH = 118f;
+            Color rarityCol = TeksDatabase.GetRarityColor(card.Rarity);
+            Color tileBg = new Color(0.10f, 0.13f, 0.19f, 1f);
+
+            var cardPill = new GameObject("Purchased_" + card.Id, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            cardPill.transform.SetParent(_packRevealContainer, false);
+
+            var le = cardPill.GetComponent<LayoutElement>();
+            le.preferredWidth = tileW;
+            le.minWidth = tileW;
+            le.preferredHeight = tileH;
+
+            var pillImg = cardPill.GetComponent<Image>();
+            pillImg.sprite = CardArtGenerator.GetRoundedPanelSprite();
+            pillImg.type = Image.Type.Sliced;
+            pillImg.color = tileBg;
+            AddOutline(cardPill, rarityCol, 2.0f);
+
+            var pillRt = cardPill.GetComponent<RectTransform>();
+            pillRt.sizeDelta = new Vector2(tileW, tileH);
+
+            // Left Collectible 2:3 Card Slab
+            var thumbFrame = CreateCollectibleCardSlab("ThumbFrame", pillRt, card, 1, new Vector2(72f, 108f), out _, out _);
+            thumbFrame.anchorMin = new Vector2(0f, 0.5f);
+            thumbFrame.anchorMax = new Vector2(0f, 0.5f);
+            thumbFrame.pivot = new Vector2(0f, 0.5f);
+            thumbFrame.anchoredPosition = new Vector2(12f, 0f);
+
+            var miniScrim = CreateRoundedPanel("MiniScrim", thumbFrame, new Color(0.03f, 0.05f, 0.10f, 0.90f), Vector2.zero);
+            miniScrim.anchorMin = new Vector2(0f, 0f);
+            miniScrim.anchorMax = new Vector2(1f, 0f);
+            miniScrim.offsetMin = new Vector2(3.5f, 3.5f);
+            miniScrim.offsetMax = new Vector2(-3.5f, 17f);
+            miniScrim.GetComponent<Image>().raycastTarget = false;
+            var miniLvlTxt = CreateText("MiniLvl", miniScrim, "LV.1 CARD", 8, FontStyle.Bold, new Color(1.0f, 0.88f, 0.34f), TextAnchor.MiddleCenter);
+            miniLvlTxt.resizeTextForBestFit = true;
+            miniLvlTxt.resizeTextMinSize = 7;
+            miniLvlTxt.resizeTextMaxSize = 8;
+            StretchFull(miniLvlTxt.rectTransform, 1f);
+
+            // Center Info Block Row 1: Card Name (left-anchored) + Smaller Compact Pills (right-anchored so overlap is impossible)
+            var inv = PlayerInventory.Instance;
+            var owned = inv != null ? inv.GetOwnedCard(card.Id) : null;
+            int ownedQty = owned != null ? owned.Quantity : 1;
+            bool isNew = ownedQty <= 1;
+
+            var nameTxt = CreateText("CardName", pillRt, card.Name.ToUpper(), 17, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            nameTxt.resizeTextForBestFit = true;
+            nameTxt.resizeTextMinSize = 12;
+            nameTxt.resizeTextMaxSize = 17;
+            nameTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            nameTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            nameTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
+            nameTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            nameTxt.rectTransform.offsetMin = new Vector2(98f, -38f);
+            nameTxt.rectTransform.offsetMax = new Vector2(-336f, -10f);
+            AddTextShadow(nameTxt.gameObject);
+
+            var rarityPill = CreatePurchaseBadgePill("RarityPill", pillRt, TeksDatabase.GetRarityName(card.Rarity).ToUpper(),
+                Color.Lerp(rarityCol, Color.black, 0.35f), rarityCol, Color.white, 60f, 16f, 8);
+            rarityPill.anchorMin = new Vector2(1f, 1f);
+            rarityPill.anchorMax = new Vector2(1f, 1f);
+            rarityPill.pivot = new Vector2(1f, 1f);
+            rarityPill.anchoredPosition = new Vector2(-264f, -16f);
+
+            var ownershipPill = CreatePurchaseBadgePill("OwnershipPill", pillRt, isNew ? "NEW CARD!" : $"OWN x{ownedQty}",
+                isNew ? new Color(0.22f, 0.17f, 0.05f, 1f) : new Color(0.08f, 0.14f, 0.22f, 1f),
+                isNew ? new Color(0.95f, 0.78f, 0.26f) : new Color(0.38f, 0.66f, 0.92f),
+                isNew ? new Color(1.0f, 0.88f, 0.36f) : new Color(0.70f, 0.88f, 1.0f), 62f, 16f, 8);
+            ownershipPill.anchorMin = new Vector2(1f, 1f);
+            ownershipPill.anchorMax = new Vector2(1f, 1f);
+            ownershipPill.pivot = new Vector2(1f, 1f);
+            ownershipPill.anchoredPosition = new Vector2(-196f, -16f);
+
+            // Center Info Block Row 2: Category + Tagline Editorial Line
+            string catName = TeksDatabase.GetCategoryName(card.Category).ToUpper();
+            var subtitleTxt = CreateText("CategoryTagline", pillRt, $"<color=#8FC8FF><b>{catName}</b></color>  •  <i>\"{card.Tagline}\"</i>", 12, FontStyle.Normal, new Color(0.76f, 0.84f, 0.94f), TextAnchor.MiddleLeft);
+            subtitleTxt.supportRichText = true;
+            subtitleTxt.resizeTextForBestFit = true;
+            subtitleTxt.resizeTextMinSize = 10;
+            subtitleTxt.resizeTextMaxSize = 12;
+            subtitleTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            subtitleTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
+            subtitleTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            subtitleTxt.rectTransform.offsetMin = new Vector2(98f, -64f);
+            subtitleTxt.rectTransform.offsetMax = new Vector2(-196f, -42f);
+
+            // Center Info Block Row 3: Unified Matte Stats Bar
+            var statsBar = CreateRoundedPanel("UnifiedStatsBar", pillRt, new Color(0.06f, 0.08f, 0.13f, 1f), Vector2.zero);
+            statsBar.anchorMin = new Vector2(0f, 1f);
+            statsBar.anchorMax = new Vector2(1f, 1f);
+            statsBar.offsetMin = new Vector2(98f, -104f);
+            statsBar.offsetMax = new Vector2(-196f, -72f);
+            statsBar.GetComponent<Image>().raycastTarget = false;
+            AddOutline(statsBar.gameObject, new Color(0.22f, 0.28f, 0.38f), 1.1f);
+
+            var statsBarTxt = CreateText("UnifiedStatsTxt", statsBar,
+                $"<color=#FFD94A>★ PWR {card.BasePower}</color>   <color=#4B5A72>|</color>   <color=#6FF29D>HP {card.BaseHP}</color>   <color=#4B5A72>|</color>   <color=#FF9E70>ATK {card.BaseAtk}</color>",
+                12, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            statsBarTxt.supportRichText = true;
+            statsBarTxt.resizeTextForBestFit = true;
+            statsBarTxt.resizeTextMinSize = 10;
+            statsBarTxt.resizeTextMaxSize = 12;
+            StretchFull(statsBarTxt.rectTransform, 6f);
+
+            // Vertical Divider
+            var vDivider = new GameObject("ActionDivider", typeof(RectTransform), typeof(Image));
+            vDivider.transform.SetParent(pillRt, false);
+            var divRt = vDivider.GetComponent<RectTransform>();
+            divRt.anchorMin = new Vector2(1f, 0f);
+            divRt.anchorMax = new Vector2(1f, 1f);
+            divRt.offsetMin = new Vector2(-186f, 14f);
+            divRt.offsetMax = new Vector2(-185f, -14f);
+            vDivider.GetComponent<Image>().color = new Color(0.24f, 0.30f, 0.40f, 1f);
+            vDivider.GetComponent<Image>().raycastTarget = false;
+
+            // Right Action Column: Added Status + Solid Matte Equip Button
+            var addedTxt = CreateText("AddedStatusTxt", pillRt, "✓ ADDED TO COLLECTION", 11, FontStyle.Bold, new Color(0.42f, 0.94f, 0.58f), TextAnchor.MiddleCenter);
+            addedTxt.resizeTextForBestFit = true;
+            addedTxt.resizeTextMinSize = 9;
+            addedTxt.resizeTextMaxSize = 11;
+            addedTxt.rectTransform.anchorMin = new Vector2(1f, 1f);
+            addedTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            addedTxt.rectTransform.offsetMin = new Vector2(-180f, -38f);
+            addedTxt.rectTransform.offsetMax = new Vector2(-10f, -14f);
+
+            bool alreadyEquipped = inv != null && inv.EquippedPamatoId == card.Id;
+            Color eqBg = alreadyEquipped ? new Color(0.14f, 0.30f, 0.20f) : new Color(0.15f, 0.58f, 0.30f);
+            Color eqOutline = alreadyEquipped ? new Color(0.32f, 0.60f, 0.42f) : new Color(0.30f, 0.78f, 0.46f);
+
+            Button equipBtn = null;
+            Text equipLbl = null;
+            equipBtn = CreateButton("EquipPurchasedBtn", pillRt, alreadyEquipped ? "EQUIPPED ✓" : "EQUIP AS PAMATO", eqBg, 11, () =>
+            {
+                if (PlayerInventory.Instance == null) return;
+                PlayerInventory.Instance.EquipPamato(card.Id);
+                if (equipLbl != null) equipLbl.text = "EQUIPPED ✓";
+                if (equipBtn != null)
+                {
+                    equipBtn.interactable = false;
+                    var img = equipBtn.GetComponent<Image>();
+                    if (img != null) img.color = new Color(0.14f, 0.30f, 0.20f);
+                }
+                ShowToast($"Equipped {card.Name} as your active Pamato!");
+                RefreshAllUI();
+            });
+            var eqRt = equipBtn.GetComponent<RectTransform>();
+            eqRt.anchorMin = new Vector2(1f, 0f);
+            eqRt.anchorMax = new Vector2(1f, 0f);
+            eqRt.pivot = new Vector2(1f, 0f);
+            eqRt.anchoredPosition = new Vector2(-14f, 14f);
+            eqRt.sizeDelta = new Vector2(156f, 40f);
+            AddOutline(equipBtn.gameObject, eqOutline, 1.3f);
+            AddMatteBottomLip(eqRt);
+            equipLbl = equipBtn.GetComponentInChildren<Text>();
+            if (equipLbl != null)
+            {
+                equipLbl.resizeTextForBestFit = true;
+                equipLbl.resizeTextMinSize = 9;
+                equipLbl.resizeTextMaxSize = 11;
+                AddTextShadow(equipLbl.gameObject);
+            }
+            equipBtn.interactable = !alreadyEquipped;
+        }
+
+        private RectTransform CreatePurchaseBadgePill(
+            string name,
+            RectTransform parent,
+            string label,
+            Color bgColor,
+            Color outlineColor,
+            Color textColor,
+            float width,
+            float height = 16f,
+            int fontSize = 8)
+        {
+            var pill = CreateRoundedPanel(name, parent, bgColor, new Vector2(width, height));
+            pill.GetComponent<Image>().raycastTarget = false;
+            AddOutline(pill.gameObject, outlineColor, 1.0f);
+            var txt = CreateText("Txt", pill, label, fontSize, FontStyle.Bold, textColor, TextAnchor.MiddleCenter);
+            txt.resizeTextForBestFit = true;
+            txt.resizeTextMinSize = 7;
+            txt.resizeTextMaxSize = fontSize;
+            StretchFull(txt.rectTransform, 3f);
+            return pill;
+        }
+
+        private void BuildPackRevealCompactTile(TeksCardDefinition card, float tileW)
+        {
+            const float tileH = 118f;
+            bool compactTile = tileW < 232f;
+            Color rarityCol = TeksDatabase.GetRarityColor(card.Rarity);
+            Color tileBg = Color.Lerp(new Color(0.08f, 0.11f, 0.19f, 1f), rarityCol, 0.16f);
+
+            var cardPill = new GameObject("Drawn_" + card.Id, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            cardPill.transform.SetParent(_packRevealContainer, false);
+
+            var le = cardPill.GetComponent<LayoutElement>();
+            le.preferredWidth = tileW;
+            le.minWidth = tileW;
+            le.preferredHeight = tileH;
+
+            var pillImg = cardPill.GetComponent<Image>();
+            pillImg.sprite = CardArtGenerator.GetRoundedPanelSprite();
+            pillImg.type = Image.Type.Sliced;
+            pillImg.color = tileBg;
+            AddOutline(cardPill, rarityCol, 2.2f);
+
+            var pillRt = cardPill.GetComponent<RectTransform>();
+            pillRt.sizeDelta = new Vector2(tileW, tileH);
+
+            // Left vertical rarity accent bar
+            var accentBar = CreateRoundedPanel("RarityAccentBar", pillRt, rarityCol, Vector2.zero);
+            accentBar.anchorMin = new Vector2(0f, 0f);
+            accentBar.anchorMax = new Vector2(0f, 1f);
+            accentBar.offsetMin = new Vector2(5f, 10f);
+            accentBar.offsetMax = new Vector2(8f, -10f);
+            accentBar.GetComponent<Image>().raycastTarget = false;
+
+            // Fixed 2:3 Collectible Card Portrait Slab
+            var thumbFrame = CreateCollectibleCardSlab("ThumbFrame", pillRt, card, 1, new Vector2(68f, 102f), out _, out _);
+            thumbFrame.anchorMin = new Vector2(0f, 0.5f);
+            thumbFrame.anchorMax = new Vector2(0f, 0.5f);
+            thumbFrame.pivot = new Vector2(0f, 0.5f);
+            thumbFrame.anchoredPosition = new Vector2(12f, 0f);
+
+            var miniScrim = CreateRoundedPanel("MiniScrim", thumbFrame, new Color(0.03f, 0.05f, 0.10f, 0.88f), Vector2.zero);
+            miniScrim.anchorMin = new Vector2(0f, 0f);
+            miniScrim.anchorMax = new Vector2(1f, 0f);
+            miniScrim.offsetMin = new Vector2(3.5f, 3.5f);
+            miniScrim.offsetMax = new Vector2(-3.5f, 16f);
+            miniScrim.GetComponent<Image>().raycastTarget = false;
+            var miniLvlTxt = CreateText("MiniLvl", miniScrim, "LV.1 CARD", 8, FontStyle.Bold, new Color(1.0f, 0.88f, 0.34f), TextAnchor.MiddleCenter);
+            miniLvlTxt.resizeTextForBestFit = true;
+            miniLvlTxt.resizeTextMinSize = 7;
+            miniLvlTxt.resizeTextMaxSize = 8;
+            StretchFull(miniLvlTxt.rectTransform, 1f);
+
+            // Right Column with explicit top-down anchors (no dead vertical gap)
+            var nameTxt = CreateText("CardName", pillRt, card.Name, 13, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            nameTxt.resizeTextForBestFit = true;
+            nameTxt.resizeTextMinSize = 10;
+            nameTxt.resizeTextMaxSize = 13;
+            nameTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            nameTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
+            nameTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            nameTxt.rectTransform.offsetMin = new Vector2(88f, -34f);
+            nameTxt.rectTransform.offsetMax = new Vector2(-10f, -10f);
+            AddTextShadow(nameTxt.gameObject);
+
+            float rarityPillW = compactTile ? 58f : 74f;
+            var rarityPill = CreateRoundedPanel("RarityPill", pillRt, Color.Lerp(rarityCol, Color.black, 0.30f), new Vector2(rarityPillW, 20f));
+            rarityPill.anchorMin = new Vector2(0f, 1f);
+            rarityPill.anchorMax = new Vector2(0f, 1f);
+            rarityPill.pivot = new Vector2(0f, 1f);
+            rarityPill.anchoredPosition = new Vector2(88f, -38f);
+            rarityPill.GetComponent<Image>().raycastTarget = false;
+            AddOutline(rarityPill.gameObject, rarityCol, 1.2f);
+
+            var rarityTxt = CreateText("RarityTxt", rarityPill, TeksDatabase.GetRarityName(card.Rarity).ToUpper(), 10, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            rarityTxt.resizeTextForBestFit = true;
+            rarityTxt.resizeTextMinSize = 8;
+            rarityTxt.resizeTextMaxSize = 10;
+            StretchFull(rarityTxt.rectTransform, 2f);
+
+            float pwrChipW = compactTile ? 38f : 44f;
+            var pwrChip = CreateRoundedPanel("PowerChip", pillRt, new Color(0.22f, 0.16f, 0.05f, 1f), new Vector2(pwrChipW, 20f));
+            pwrChip.anchorMin = new Vector2(0f, 1f);
+            pwrChip.anchorMax = new Vector2(0f, 1f);
+            pwrChip.pivot = new Vector2(0f, 1f);
+            pwrChip.anchoredPosition = new Vector2(88f + rarityPillW + 5f, -38f);
+            pwrChip.GetComponent<Image>().raycastTarget = false;
+            AddOutline(pwrChip.gameObject, new Color(1.0f, 0.82f, 0.24f), 1.1f);
+
+            var pwrTxt = CreateText("PwrTxt", pwrChip, $"★{card.BasePower}", 10, FontStyle.Bold, new Color(1.0f, 0.88f, 0.30f), TextAnchor.MiddleCenter);
+            pwrTxt.resizeTextForBestFit = true;
+            pwrTxt.resizeTextMinSize = 8;
+            pwrTxt.resizeTextMaxSize = 10;
+            StretchFull(pwrTxt.rectTransform, 2f);
+
+            var catTxt = CreateText("CatTxt", pillRt, TeksDatabase.GetCategoryName(card.Category).ToUpper(), 10, FontStyle.Bold, new Color(0.56f, 0.83f, 1.0f), TextAnchor.MiddleLeft);
+            catTxt.resizeTextForBestFit = true;
+            catTxt.resizeTextMinSize = 8;
+            catTxt.resizeTextMaxSize = 10;
+            catTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            catTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
+            catTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            catTxt.rectTransform.offsetMin = new Vector2(88f, -80f);
+            catTxt.rectTransform.offsetMax = new Vector2(-10f, -63f);
+
+            var statsChip = CreateRoundedPanel("StatsChip", pillRt, new Color(0.05f, 0.08f, 0.14f, 0.92f), Vector2.zero);
+            statsChip.anchorMin = new Vector2(0f, 1f);
+            statsChip.anchorMax = new Vector2(1f, 1f);
+            statsChip.offsetMin = new Vector2(88f, -109f);
+            statsChip.offsetMax = new Vector2(-10f, -85f);
+            statsChip.GetComponent<Image>().raycastTarget = false;
+            AddOutline(statsChip.gameObject, new Color(0.24f, 0.34f, 0.50f), 1f);
+
+            var statsTxt = CreateText("StatsTxt", statsChip, $"<color=#6FF29D>HP {card.BaseHP}</color>  •  <color=#FF9E70>ATK {card.BaseAtk}</color>", 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            statsTxt.supportRichText = true;
+            statsTxt.resizeTextForBestFit = true;
+            statsTxt.resizeTextMinSize = 9;
+            statsTxt.resizeTextMaxSize = 11;
+            StretchFull(statsTxt.rectTransform, 4f);
         }
 
         private void UpdateShopPurchaseCooldowns()
@@ -4161,30 +4493,10 @@ namespace TeksMaster.UI
                         if (_packRevealHeader != null)
                         {
                             _packRevealHeader.text = DefaultPackRevealHint;
-                            var hc = _packRevealHeader.color;
-                            hc.a = 1f;
-                            _packRevealHeader.color = hc;
+                            _packRevealHeader.fontStyle = FontStyle.Italic;
+                            _packRevealHeader.color = new Color(0.76f, 0.85f, 0.96f, 1f);
                         }
                     }
-                }
-            }
-
-            for (int i = 0; i < _shopSlotFadeTimers.Length; i++)
-            {
-                if (_shopSlotFadeTimers[i] <= 0f) continue;
-                _shopSlotFadeTimers[i] = Mathf.Max(0f, _shopSlotFadeTimers[i] - dt);
-
-                var cg = _shopSlotCanvasGroups[i];
-                if (cg == null) continue;
-
-                if (_shopSlotFadeTimers[i] <= SlotSoldFadeDuration)
-                {
-                    float t = 1f - Mathf.Clamp01(_shopSlotFadeTimers[i] / SlotSoldFadeDuration);
-                    cg.alpha = Mathf.Lerp(1f, SlotSoldFinalAlpha, t);
-                }
-                else
-                {
-                    cg.alpha = 1f;
                 }
             }
         }
@@ -4210,7 +4522,7 @@ namespace TeksMaster.UI
             if (_wagerPlayerBadgeText != null)
             {
                 string streakStr = inv.WinStreak >= 2 ? $"HOT STREAK x{inv.WinStreak}" : $"Wins: {inv.MatchesWon}";
-                _wagerPlayerBadgeText.text = $"{inv.GetBarangayRankTitle()}\n{streakStr}";
+                _wagerPlayerBadgeText.text = $"{inv.GetBarangayRankTitle()}  •  {streakStr}";
             }
 
             int pPwr = 0, pHp = 0, pAtk = 0;
@@ -4228,11 +4540,15 @@ namespace TeksMaster.UI
                 if (_wagerPlayerCardText != null)
                 {
                     string pRarHex = ColorUtility.ToHtmlStringRGB(pRarityCol);
-                    _wagerPlayerCardText.text = $"{pDef.Name}\n<color=#{pRarHex}>{TeksDatabase.GetRarityName(pDef.Rarity)} • {TeksDatabase.GetCategoryName(pDef.Category)}</color>";
+                    _wagerPlayerCardText.text = $"{pDef.Name.ToUpper()}\n<color=#{pRarHex}>{TeksDatabase.GetRarityName(pDef.Rarity)} • {TeksDatabase.GetCategoryName(pDef.Category)}</color>";
                 }
                 pPwr = equipped.GetPower(pDef);
                 pHp = equipped.GetHP(pDef);
                 pAtk = equipped.GetAtk(pDef);
+                if (_wagerPlayerCardStatsText != null)
+                {
+                    _wagerPlayerCardStatsText.text = $"<color=#FFD94A>★ PWR {pPwr}</color>  <color=#4B5A72>|</color>  <color=#6FF29D>HP {pHp}</color>  <color=#4B5A72>|</color>  <color=#FF9E70>ATK {pAtk}</color>";
+                }
             }
 
             var opp = mm.ActiveOpponent;
@@ -4247,13 +4563,13 @@ namespace TeksMaster.UI
             {
                 string areaName = BarangayCourtBuilder.GetAreaDisplayName(opp.AreaId);
                 string roleTag = opp.IsChampion ? "[CHAMPION]" : (opp.IsStoryOpponent ? "[STORY]" : $"[{opp.Difficulty}]");
-                string defeatedTag = inv.HasDefeatedNpc(opp.GetEffectiveNpcId()) ? "\nDEFEATED ✓" : string.Empty;
-                _wagerOppBadgeText.text = $"{areaName}\n{roleTag}{defeatedTag}";
+                string defeatedTag = inv.HasDefeatedNpc(opp.GetEffectiveNpcId()) ? " ✓" : string.Empty;
+                _wagerOppBadgeText.text = $"{areaName}  •  {roleTag}{defeatedTag}";
             }
             if (_wagerOppRewardPillText != null)
             {
                 int baseWin = TeksMatchManager.GetBaseCoinReward(opp);
-                _wagerOppRewardPillText.text = $"BASE WIN: +{baseWin:N0}c";
+                _wagerOppRewardPillText.text = $"BASE WIN REWARD: +{baseWin:N0} COINS";
             }
             if (_wagerChallengeQuoteText != null)
             {
@@ -4276,28 +4592,40 @@ namespace TeksMaster.UI
                 if (_wagerOppCardText != null)
                 {
                     string oRarHex = ColorUtility.ToHtmlStringRGB(oRarityCol);
-                    _wagerOppCardText.text = $"{oDef.Name}\n<color=#{oRarHex}>{TeksDatabase.GetRarityName(oDef.Rarity)} • {TeksDatabase.GetCategoryName(oDef.Category)}</color>";
+                    _wagerOppCardText.text = $"{oDef.Name.ToUpper()}\n<color=#{oRarHex}>{TeksDatabase.GetRarityName(oDef.Rarity)} • {TeksDatabase.GetCategoryName(oDef.Category)}</color>";
                 }
                 oPwr = oppVirtualCard.GetPower(oDef);
                 oHp = oppVirtualCard.GetHP(oDef);
                 oAtk = oppVirtualCard.GetAtk(oDef);
+                if (_wagerOppCardStatsText != null)
+                {
+                    _wagerOppCardStatsText.text = $"<color=#FFD94A>★ PWR {oPwr}</color>  <color=#4B5A72>|</color>  <color=#6FF29D>HP {oHp}</color>  <color=#4B5A72>|</color>  <color=#FF9E70>ATK {oAtk}</color>";
+                }
             }
 
-            UpdateStatCompareLabel(_wagerPwrCompareText, "POWER", pPwr, oPwr);
-            UpdateStatCompareLabel(_wagerHpCompareText, "HP", pHp, oHp);
-            UpdateStatCompareLabel(_wagerAtkCompareText, "ATTACK", pAtk, oAtk);
+            UpdateStatCompareLabel(_wagerPwrCompareText, _wagerPwrBarFill, "POWER", pPwr, oPwr);
+            UpdateStatCompareLabel(_wagerHpCompareText, _wagerHpBarFill, "HP", pHp, oHp);
+            UpdateStatCompareLabel(_wagerAtkCompareText, _wagerAtkBarFill, "ATTACK", pAtk, oAtk);
 
             int maxCoins = inv.Coins;
             _selectedWagerAmount = Mathf.Clamp(_selectedWagerAmount, 0, Mathf.Max(0, maxCoins));
             RefreshWagerText();
         }
 
-        private static void UpdateStatCompareLabel(Text label, string statName, int playerVal, int oppVal)
+        private static void UpdateStatCompareLabel(Text label, Image barFill, string statName, int playerVal, int oppVal)
         {
-            if (label == null) return;
-            string pCol = playerVal > oppVal ? "#6FF29D" : (playerVal == oppVal ? "#FFD94A" : "#B8C8DC");
-            string oCol = oppVal > playerVal ? "#FF9E70" : (oppVal == playerVal ? "#FFD94A" : "#B8C8DC");
-            label.text = $"{statName}:  <color={pCol}>{playerVal}</color>  <color=#7892B2>vs</color>  <color={oCol}>{oppVal}</color>";
+            if (label != null)
+            {
+                string pCol = playerVal > oppVal ? "#6FF29D" : (playerVal == oppVal ? "#FFD94A" : "#B8C8DC");
+                string oCol = oppVal > playerVal ? "#FF9E70" : (oppVal == playerVal ? "#FFD94A" : "#B8C8DC");
+                label.text = $"{statName}:  <color={pCol}>{playerVal}</color>  <color=#7892B2>vs</color>  <color={oCol}>{oppVal}</color>";
+            }
+            if (barFill != null)
+            {
+                float total = Mathf.Max(1f, playerVal + oppVal);
+                float ratio = Mathf.Clamp(playerVal / total, 0.08f, 0.92f);
+                barFill.rectTransform.anchorMax = new Vector2(ratio, 1f);
+            }
         }
 
         private void RefreshWagerText()
@@ -4366,6 +4694,13 @@ namespace TeksMaster.UI
         public void ShowToast(string message)
         {
             if (_toastPanel == null || _toastText == null) return;
+            var toastRt = _toastPanel.GetComponent<RectTransform>();
+            if (toastRt != null)
+            {
+                toastRt.anchoredPosition = IsAnyModalOpen() ? new Vector2(0f, -18f) : new Vector2(0f, -94f);
+            }
+            _toastPanel.transform.SetAsLastSibling();
+
             string safeMessage = message ?? string.Empty;
             _toastText.text = safeMessage;
 
@@ -4637,6 +4972,10 @@ namespace TeksMaster.UI
         {
             var rt = CreateRoundedPanel(name, parent, bgColor, new Vector2(160f, 40f));
             var btn = rt.gameObject.AddComponent<Button>();
+            ApplyButtonTint(btn, bgColor);
+            var hover = rt.gameObject.AddComponent<UiButtonHoverEffect>();
+            hover.HoverScale = 1.03f;
+            hover.HighlightAlpha = 0.14f;
             btn.onClick.AddListener(() =>
             {
                 TeksAudioManager.Instance?.PlayUiClick();
@@ -4678,10 +5017,10 @@ namespace TeksMaster.UI
             if (btn == null) return;
             var cb = btn.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
-            cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
-            cb.selectedColor = cb.highlightedColor;
-            cb.disabledColor = new Color(0.60f, 0.60f, 0.64f, 0.75f);
+            cb.highlightedColor = Color.white;
+            cb.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
+            cb.selectedColor = Color.white;
+            cb.disabledColor = new Color(0.58f, 0.60f, 0.64f, 0.72f);
             cb.colorMultiplier = 1f;
             cb.fadeDuration = 0.08f;
             btn.colors = cb;

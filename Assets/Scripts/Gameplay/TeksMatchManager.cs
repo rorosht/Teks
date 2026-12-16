@@ -73,6 +73,7 @@ namespace TeksMaster.Gameplay
         private Vector3 _matchOrigin = new Vector3(-2.4f, 0f, -3.2f);
         private Vector3 _matchForward = Vector3.forward;
         private Vector3 _matchRight = Vector3.right;
+        private float _matchCamSideSign = 1f;
         private Vector3 _flightCamFocus;
         private bool _flightCamInitialized;
         private float _needlePhase;
@@ -474,6 +475,16 @@ namespace TeksMaster.Gameplay
             Vector3 oppAnchor = ActiveOpponent != null ? ActiveOpponent.transform.position : _savedPlayerPos + Vector3.forward * 2.2f;
             oppAnchor.y = 0f;
 
+            if (ActiveOpponent != null && ActiveOpponent.IsBenchSitter)
+            {
+                Vector3 stepFwd = ActiveOpponent.transform.forward;
+                stepFwd.y = 0f;
+                if (stepFwd.sqrMagnitude > 0.001f)
+                {
+                    oppAnchor += stepFwd.normalized * 1.15f;
+                }
+            }
+
             Vector3 playerStart = player != null ? player.transform.position : oppAnchor - Vector3.forward * 2.2f;
             playerStart.y = 0f;
 
@@ -484,8 +495,54 @@ namespace TeksMaster.Gameplay
                 dirToOpp = player != null ? player.transform.forward : Vector3.forward;
                 dirToOpp.y = 0f;
             }
-            _matchForward = dirToOpp.sqrMagnitude > 0.001f ? dirToOpp.normalized : Vector3.forward;
+            Vector3 baseForward = dirToOpp.sqrMagnitude > 0.001f ? dirToOpp.normalized : Vector3.forward;
+
+            // Choose a clear same-area duel orientation around oppAnchor so nearby props never trap the player or block the camera
+            float[] angleCandidates = { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f };
+            float bestScore = float.NegativeInfinity;
+            Vector3 bestForward = baseForward;
+            float bestSideSign = 1f;
+
+            for (int i = 0; i < angleCandidates.Length; i++)
+            {
+                Vector3 fwd = Quaternion.Euler(0f, angleCandidates[i], 0f) * baseForward;
+                fwd.y = 0f;
+                fwd.Normalize();
+                Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
+                Vector3 candidateOrigin = oppAnchor - fwd * 2.15f;
+                Vector3 duelMid = (oppAnchor + candidateOrigin) * 0.5f;
+
+                bool originBlocked = IsWorldObstacleAt(candidateOrigin, 0.55f);
+                bool midBlocked = IsWorldObstacleAt(duelMid, 0.55f);
+
+                for (int s = 0; s < 2; s++)
+                {
+                    float sideSign = s == 0 ? 1f : -1f;
+                    int camBlocks = 0;
+                    if (HasSightlineObstacle(candidateOrigin + fwd * 1.10f + Vector3.up * 0.18f, candidateOrigin - fwd * 1.45f - right * (0.85f * sideSign) + Vector3.up * 1.55f))
+                        camBlocks++;
+                    if (HasSightlineObstacle(duelMid + Vector3.up * 0.25f, duelMid + right * (1.85f * sideSign) - fwd * 0.15f + Vector3.up * 1.35f))
+                        camBlocks++;
+                    if (HasSightlineObstacle(duelMid + Vector3.up * 0.06f, duelMid + right * (1.55f * sideSign) - fwd * 0.20f + Vector3.up * 1.25f))
+                        camBlocks++;
+
+                    float score = (originBlocked ? -100f : 0f)
+                        + (midBlocked ? -100f : 0f)
+                        - camBlocks * 18f
+                        - Mathf.Abs(angleCandidates[i]) * 0.04f;
+
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestForward = fwd;
+                        bestSideSign = sideSign;
+                    }
+                }
+            }
+
+            _matchForward = bestForward;
             _matchRight = Vector3.Cross(Vector3.up, _matchForward).normalized;
+            _matchCamSideSign = bestSideSign;
             _matchOrigin = oppAnchor - _matchForward * 2.15f;
             _matchOrigin.y = 0f;
 
@@ -526,6 +583,69 @@ namespace TeksMaster.Gameplay
             SetMatchPreparationCamera();
         }
 
+        private static bool IsIgnorableMatchCameraCollider(Collider col)
+        {
+            if (col == null) return true;
+            if (col.bounds.max.y <= 0.30f) return true;
+            if (col.GetComponentInParent<PlayerController>() != null) return true;
+            if (col.GetComponentInParent<NpcOpponent>() != null) return true;
+            if (col.GetComponentInParent<TeksCardPhysics>() != null) return true;
+            return false;
+        }
+
+        private static bool IsWorldObstacleAt(Vector3 flatPos, float radius)
+        {
+            Collider[] hits = Physics.OverlapSphere(flatPos + Vector3.up * 0.90f, radius, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (!IsIgnorableMatchCameraCollider(hits[i])) return true;
+            }
+            return false;
+        }
+
+        private static bool HasSightlineObstacle(Vector3 lookTarget, Vector3 desiredCamPos)
+        {
+            Vector3 diff = desiredCamPos - lookTarget;
+            float dist = diff.magnitude;
+            if (dist < 0.1f) return false;
+
+            RaycastHit[] hits = Physics.SphereCastAll(lookTarget, 0.22f, diff / dist, dist, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (!IsIgnorableMatchCameraCollider(hits[i].collider)) return true;
+            }
+            return false;
+        }
+
+        private static Vector3 ResolveUnobstructedCameraPosition(Vector3 lookTarget, Vector3 desiredCamPos)
+        {
+            Vector3 diff = desiredCamPos - lookTarget;
+            float dist = diff.magnitude;
+            if (dist < 0.15f) return desiredCamPos;
+
+            Vector3 dir = diff / dist;
+            RaycastHit[] hits = Physics.SphereCastAll(lookTarget, 0.22f, dir, dist, ~0, QueryTriggerInteraction.Ignore);
+            float nearestHit = float.MaxValue;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (IsIgnorableMatchCameraCollider(hits[i].collider)) continue;
+                if (hits[i].distance < nearestHit)
+                {
+                    nearestHit = hits[i].distance;
+                }
+            }
+
+            if (nearestHit < float.MaxValue)
+            {
+                float safeDist = Mathf.Clamp(nearestHit - 0.30f, 0.95f, dist);
+                Vector3 adjusted = lookTarget + dir * safeDist;
+                adjusted.y = Mathf.Max(adjusted.y, desiredCamPos.y) + 0.22f;
+                return adjusted;
+            }
+
+            return desiredCamPos;
+        }
+
         private void SetMatchPreparationCamera()
         {
             if (Camera.main == null) return;
@@ -533,8 +653,9 @@ namespace TeksMaster.Gameplay
             if (camFollow == null) return;
 
             // Close-up over-the-shoulder angle focused on the player's flick hand & landing spot in the current area
-            Vector3 camPos = _matchOrigin - _matchForward * 1.45f - _matchRight * 0.85f + Vector3.up * 1.55f;
             Vector3 lookTarget = _matchOrigin + _matchForward * 1.10f + Vector3.up * 0.18f;
+            Vector3 camPos = _matchOrigin - _matchForward * 1.45f - _matchRight * (0.85f * _matchCamSideSign) + Vector3.up * 1.55f;
+            camPos = ResolveUnobstructedCameraPosition(lookTarget, camPos);
             camFollow.SetMatchCamera(camPos, lookTarget);
         }
 
@@ -598,8 +719,9 @@ namespace TeksMaster.Gameplay
             float sideDist = Mathf.Lerp(baseSideDist, closeSideDist, nearGroundT * (descending ? 0.85f : 0.45f));
             float camWorldY = Mathf.Clamp(0.98f + _flightCamFocus.y * 0.52f, 0.98f, 4.30f);
 
-            Vector3 camPos = flatFocus + _matchRight * sideDist - _matchForward * 0.15f + Vector3.up * camWorldY;
+            Vector3 camPos = flatFocus + _matchRight * (sideDist * _matchCamSideSign) - _matchForward * 0.15f + Vector3.up * camWorldY;
             Vector3 lookTarget = _flightCamFocus;
+            camPos = ResolveUnobstructedCameraPosition(lookTarget, camPos);
 
             float posSpeed = (descending || maxY < 2.2f) ? 18f : 13f;
             float rotSpeed = (descending || maxY < 2.2f) ? 20f : 15f;
@@ -626,8 +748,9 @@ namespace TeksMaster.Gameplay
             // Unobstructed side-angled close-up on the landed cards (neither player nor opponent blocks the view)
             float sideDist = Mathf.Clamp(1.25f + spread * 0.45f, 1.25f, 1.85f);
             float height = Mathf.Clamp(1.05f + spread * 0.16f, 1.05f, 1.55f);
-            Vector3 camPos = mid + _matchRight * sideDist - _matchForward * 0.20f + Vector3.up * height;
+            Vector3 camPos = mid + _matchRight * (sideDist * _matchCamSideSign) - _matchForward * 0.20f + Vector3.up * height;
             Vector3 lookTarget = mid + Vector3.up * 0.06f;
+            camPos = ResolveUnobstructedCameraPosition(lookTarget, camPos);
             camFollow.SetMatchCamera(camPos, lookTarget, posLerpSpeed: 12f, rotLerpSpeed: 14f);
         }
 

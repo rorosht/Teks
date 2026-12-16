@@ -390,6 +390,13 @@ namespace TeksMaster.Characters
                 float step = Mathf.Min(dist, 1.55f * Time.deltaTime);
                 Vector3 nextPos = transform.position + dir * step;
                 nextPos = ClampPointToBoundsXZ(nextPos, GetEffectivePatrolBounds());
+                if (IsPositionBlockedByWorld(nextPos))
+                {
+                    _waitTimer = 0.45f;
+                    PickNextWaypoint();
+                    if (_actor != null) _actor.SetNormalizedSpeed(0f);
+                    return;
+                }
                 transform.position = nextPos;
                 LookAtFlat(transform.position + dir);
                 if (_actor != null) _actor.SetNormalizedSpeed(0.55f);
@@ -455,6 +462,22 @@ namespace TeksMaster.Characters
             }
         }
 
+        private bool IsPositionBlockedByWorld(Vector3 candidatePos)
+        {
+            Collider[] hits = Physics.OverlapSphere(candidatePos + Vector3.up * 0.90f, 0.48f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider col = hits[i];
+                if (col == null) continue;
+                if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
+                if (col.GetComponentInParent<PlayerController>() != null) continue;
+                if (col.GetComponentInParent<NpcOpponent>() != null) continue;
+                if (col.bounds.max.y <= 0.25f) continue;
+                return true;
+            }
+            return false;
+        }
+
         private void PickNextWaypoint()
         {
             Bounds zoneBounds = GetEffectivePatrolBounds();
@@ -467,10 +490,21 @@ namespace TeksMaster.Characters
                 return;
             }
 
-            Vector2 rnd = Random.insideUnitCircle * WanderRadius;
-            Vector3 candidate = WanderCenter + new Vector3(rnd.x, 0f, rnd.y);
-            candidate.y = transform.position.y;
-            _targetPoint = ClampPointToBoundsXZ(candidate, zoneBounds);
+            Vector3 fallback = ClampPointToBoundsXZ(WanderCenter, zoneBounds);
+            fallback.y = transform.position.y;
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                Vector2 rnd = Random.insideUnitCircle * WanderRadius;
+                Vector3 candidate = WanderCenter + new Vector3(rnd.x, 0f, rnd.y);
+                candidate.y = transform.position.y;
+                Vector3 clamped = ClampPointToBoundsXZ(candidate, zoneBounds);
+                if (!IsPositionBlockedByWorld(clamped))
+                {
+                    _targetPoint = clamped;
+                    return;
+                }
+            }
+            _targetPoint = fallback;
         }
     }
 }

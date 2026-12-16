@@ -108,5 +108,8 @@ InitTestScene*.unity*
 
 
 /[Aa]pp/
+/Teks_Playable/
 /loop-stack/
 /.agents/
+*.zip
+*.slnx

@@ -32,6 +32,8 @@ namespace TeksMaster.Gameplay
         private bool _hasTouchedGround;
         private float _groundSlideTimer;
         private float _popTimer = -1f;
+        private Vector3 _airSpinVelocity;
+        private float _minAirFlipSpeed;
 
         private static readonly Vector3 VisualBaseScale = Vector3.one * 1.25f;
 
@@ -98,7 +100,7 @@ namespace TeksMaster.Gameplay
             var rb = root.AddComponent<Rigidbody>();
             rb.mass = 0.08f;
             rb.linearDamping = 0.36f;
-            rb.angularDamping = 0.42f;
+            rb.angularDamping = 0.02f;
             rb.maxAngularVelocity = 55f;
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
 
@@ -137,9 +139,13 @@ namespace TeksMaster.Gameplay
             _decidedOutcome = true;
             _targetFaceUp = Random.value < _targetFaceUpProb;
 
+            _airSpinVelocity = angularVelocity.sqrMagnitude > 0.01f ? angularVelocity : Vector3.right * 15f;
+            _minAirFlipSpeed = Mathf.Max(14f, _airSpinVelocity.magnitude * 0.85f);
+
             if (_rb != null)
             {
                 _rb.isKinematic = false;
+                _rb.angularDamping = 0.02f;
                 _rb.linearVelocity = launchVelocity;
                 _rb.angularVelocity = angularVelocity;
             }
@@ -149,7 +155,7 @@ namespace TeksMaster.Gameplay
         {
             if (HasSettled || !_decidedOutcome || _rb == null) return;
 
-            bool isGroundHit = collision.gameObject.name == "CourtPhysicsSurface" || transform.position.y < 0.15f;
+            bool isGroundHit = collision.gameObject.name == "CourtPhysicsSurface" || transform.position.y < 0.24f;
             if (_flightElapsed > 0.12f && isGroundHit)
             {
                 HandleGroundContact();
@@ -161,11 +167,12 @@ namespace TeksMaster.Gameplay
             if (_rb == null || HasSettled) return;
 
             _hasTouchedGround = true;
+            _rb.angularDamping = 4.5f;
 
             // Immediately kill any vertical rebound so the card never bounces off the floor
             Vector3 v = _rb.linearVelocity;
             _rb.linearVelocity = new Vector3(v.x * 0.35f, 0f, v.z * 0.35f);
-            _rb.angularVelocity *= 0.12f;
+            _rb.angularVelocity *= 0.15f;
 
             // Begin flattening onto the target side without lifting off the ground
             Quaternion targetRot = GetTargetFlatRotation();
@@ -206,25 +213,19 @@ namespace TeksMaster.Gameplay
             if (_decidedOutcome && !_hasTouchedGround)
             {
                 // Safety ground-contact catch if card descends onto any non-named flat surface
-                if (_flightElapsed > 0.18f && _rb.linearVelocity.y <= 0f && transform.position.y <= 0.024f)
+                if (_flightElapsed > 0.18f && _rb.linearVelocity.y <= 0f && transform.position.y <= 0.045f)
                 {
                     HandleGroundContact();
                 }
-                else if (_flightElapsed > 0.25f && _rb.linearVelocity.y < 0f)
+                else
                 {
-                    // Mid-air descent alignment: preserve natural spin high up, smoothly orient to target side before touchdown
-                    float height = Mathf.Max(0f, transform.position.y - 0.011f);
-                    float proximity = Mathf.Clamp01(1f - height / 1.15f);
-                    Quaternion targetRot = GetTargetFlatRotation();
-                    float slerpRate = Mathf.Clamp01((2.4f + proximity * 14.5f) * Time.fixedDeltaTime);
-                    _rb.MoveRotation(Quaternion.Slerp(_rb.rotation, targetRot, slerpRate));
-
-                    Vector3 angVel = _rb.angularVelocity;
-                    float pitchRollDamp = Mathf.Lerp(0.95f, 0.68f, proximity);
-                    _rb.angularVelocity = new Vector3(
-                        angVel.x * pitchRollDamp,
-                        angVel.y * 0.94f,
-                        angVel.z * pitchRollDamp);
+                    // Keep the card continuously flipping through the air until ground contact
+                    Vector3 curAng = _rb.angularVelocity;
+                    float curSpeed = curAng.magnitude;
+                    if (curSpeed < _minAirFlipSpeed)
+                    {
+                        _rb.angularVelocity = (curSpeed > 0.2f ? curAng.normalized : _airSpinVelocity.normalized) * _minAirFlipSpeed;
+                    }
                 }
             }
 
@@ -241,7 +242,7 @@ namespace TeksMaster.Gameplay
                 _rb.angularVelocity *= 0.55f;
 
                 Quaternion targetRot = GetTargetFlatRotation();
-                _rb.MoveRotation(Quaternion.Slerp(_rb.rotation, targetRot, Mathf.Clamp01(24f * Time.fixedDeltaTime)));
+                _rb.MoveRotation(Quaternion.Slerp(_rb.rotation, targetRot, Mathf.Clamp01(28f * Time.fixedDeltaTime)));
             }
 
             float linSpeed = _rb.linearVelocity.magnitude;

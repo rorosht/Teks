@@ -377,41 +377,6 @@ namespace TeksMaster.Core
                     GemReward = 10
                 },
 
-                // Exploration (3)
-                new BarangayQuest
-                {
-                    Id = "exp_hidden_1",
-                    Title = "Find 1 Hidden Card",
-                    Description = "Explore the barangay and discover your first hidden card.",
-                    Category = MissionCategory.Exploration,
-                    TargetCount = 1,
-                    CoinReward = 150,
-                    GemReward = 10
-                },
-                new BarangayQuest
-                {
-                    Id = "exp_hidden_6",
-                    Title = "Barangay Scout: 6 Hidden Cards",
-                    Description = "Discover 6 hidden collectible cards across the barangay.",
-                    Category = MissionCategory.Exploration,
-                    TargetCount = 6,
-                    CoinReward = 350,
-                    GemReward = 20,
-                    HasPackReward = true,
-                    PackRewardType = ShopPackType.Rare
-                },
-                new BarangayQuest
-                {
-                    Id = "exp_hidden_12",
-                    Title = "Secret Hunter: All 12 Hidden Cards",
-                    Description = "Find all 12 hidden collectible cards across all 5 areas!",
-                    Category = MissionCategory.Exploration,
-                    TargetCount = 12,
-                    CoinReward = 750,
-                    GemReward = 50,
-                    SpecialCardRewardId = "adarna_phoenix"
-                },
-
                 // Area-Clear Exploration Missions (5)
                 new BarangayQuest
                 {

@@ -25,6 +25,7 @@ namespace TeksMaster.Editor
         {
             TeksMasterEditorSetup.EnsureCharacterCatalogAsset();
             TeksMasterEditorSetup.EnsureHouseCatalogAsset();
+            TeksMasterEditorSetup.EnsureNatureCatalogAsset();
         }
     }
 
@@ -238,6 +239,72 @@ namespace TeksMaster.Editor
             return catalog;
         }
 
+        public static TeksNatureCatalog EnsureNatureCatalogAsset()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<TeksNatureCatalog>(TeksNatureCatalog.AssetPath);
+            bool dirty = false;
+
+            if (catalog == null)
+            {
+                string resDir = Path.GetDirectoryName(TeksNatureCatalog.AssetPath);
+                if (!string.IsNullOrEmpty(resDir) && !Directory.Exists(resDir))
+                {
+                    Directory.CreateDirectory(resDir);
+                    AssetDatabase.Refresh();
+                }
+
+                catalog = ScriptableObject.CreateInstance<TeksNatureCatalog>();
+                AssetDatabase.CreateAsset(catalog, TeksNatureCatalog.AssetPath);
+                dirty = true;
+            }
+
+            dirty |= SyncPrefabArray(ref catalog.GrassGroundPrefabs, TeksNatureCatalog.GrassGroundPaths);
+            dirty |= SyncPrefabArray(ref catalog.HillPrefabs, TeksNatureCatalog.HillPaths);
+            dirty |= SyncPrefabArray(ref catalog.TreePrefabs, TeksNatureCatalog.TreePaths);
+            dirty |= SyncPrefabArray(ref catalog.BushPrefabs, TeksNatureCatalog.BushPaths);
+            dirty |= SyncPrefabArray(ref catalog.RockPrefabs, TeksNatureCatalog.RockPaths);
+            dirty |= SyncPrefabArray(ref catalog.FloraPrefabs, TeksNatureCatalog.FloraPaths);
+            dirty |= SyncPrefabArray(ref catalog.CloudPrefabs, TeksNatureCatalog.CloudPaths);
+
+            if (catalog.NatureAtlasTexture == null)
+            {
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TeksNatureCatalog.NatureAtlasPath);
+                if (tex != null)
+                {
+                    catalog.NatureAtlasTexture = tex;
+                    dirty = true;
+                }
+            }
+
+            if (dirty)
+            {
+                EditorUtility.SetDirty(catalog);
+                AssetDatabase.SaveAssets();
+            }
+
+            return catalog;
+        }
+
+        private static bool SyncPrefabArray(ref GameObject[] arr, string[] paths)
+        {
+            bool dirty = false;
+            if (arr == null || arr.Length != paths.Length)
+            {
+                arr = new GameObject[paths.Length];
+                dirty = true;
+            }
+            for (int i = 0; i < paths.Length; i++)
+            {
+                var loaded = AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);
+                if (loaded != null && arr[i] != loaded)
+                {
+                    arr[i] = loaded;
+                    dirty = true;
+                }
+            }
+            return dirty;
+        }
+
         private static void MarkPreviewDontSave(GameObject root)
         {
             if (root == null) return;
@@ -344,6 +411,7 @@ namespace TeksMaster.Editor
 
             EnsureCharacterCatalogAsset();
             EnsureHouseCatalogAsset();
+            EnsureNatureCatalogAsset();
 
             var scene = EditorSceneManager.GetActiveScene();
             if (!scene.IsValid()) return;
@@ -372,6 +440,7 @@ namespace TeksMaster.Editor
 
             EnsureCharacterCatalogAsset();
             EnsureHouseCatalogAsset();
+            EnsureNatureCatalogAsset();
 
             var scene = EditorSceneManager.GetActiveScene();
             if (scene.IsValid())

@@ -35,9 +35,21 @@ namespace TeksMaster.UI
         // Navigation State
         private bool _openedSubModalFromStartScreen;
         private bool _openedSettingsFromPause;
+        private bool _openedHowToPlayFromPause;
+
+        // Start Screen & Title Sub-Modals
+        private Outline _startAvatarFrameOutline;
+        private Text _startProfileSummaryText;
+        private GameObject _howToPlayModal;
+        private GameObject _characterSelectModal;
+        private Image _titlePlayerAvatarImg;
+        private Text _titlePlayerNameText;
+        private Text _titlePlayerStatsText;
 
         // Pause Menu ([Esc])
         private GameObject _pauseModal;
+        private Image _pauseAvatarImg;
+        private Text _pauseProfileNameText;
         private Text _pauseStatusText;
 
         // Settings Modal
@@ -108,6 +120,8 @@ namespace TeksMaster.UI
             CreateProfileModal();
             CreateHiddenCardRevealModal();
             CreateExitConfirmModal();
+            CreateCharacterSelectModal();
+            CreateHowToPlayModal();
             RegisterAvatarProfileClickHandler(ToggleProfileModal);
         }
 
@@ -176,158 +190,232 @@ namespace TeksMaster.UI
         }
 
         // =====================================================================
-        // 1. EXPANDED MAIN MENU (Play, Collection, Shop, Missions, Modes, Settings, Exit)
+        // 1. MATTE TITLE SCREEN (STARTING POINT) + CHARACTER & HOW TO PLAY MODALS
         // =====================================================================
 
         private void CreateStartScreen()
         {
-            _startScreenRoot = CreateModalBackdrop("StartGameScreen", new Vector2(820f, 680f), out RectTransform window);
-            _startScreenRoot.GetComponent<Image>().color = new Color(0.03f, 0.05f, 0.10f, 0.62f);
+            _startScreenRoot = new GameObject("StartGameScreen", typeof(RectTransform), typeof(Image));
+            _startScreenRoot.transform.SetParent(_canvas.transform, false);
+            var rootRt = _startScreenRoot.GetComponent<RectTransform>();
+            StretchFull(rootRt, 0f);
+            var rootImg = _startScreenRoot.GetComponent<Image>();
+            rootImg.color = new Color(0.02f, 0.03f, 0.06f, 0.14f);
+            rootImg.raycastTarget = false;
 
-            var title = CreateText("GameTitle", window, "3D TEKS MASTER", 42, FontStyle.Bold, new Color(1.0f, 0.85f, 0.22f), TextAnchor.MiddleCenter);
+            // Left Matte Charcoal-Navy Menu Rail over the live 3D Barangay world
+            var rail = new GameObject("TitleMenuRail", typeof(RectTransform), typeof(Image));
+            rail.transform.SetParent(_startScreenRoot.transform, false);
+            var railRt = rail.GetComponent<RectTransform>();
+            railRt.anchorMin = new Vector2(0f, 0f);
+            railRt.anchorMax = new Vector2(0f, 1f);
+            railRt.offsetMin = Vector2.zero;
+            railRt.offsetMax = new Vector2(436f, 0f);
+            var railImg = rail.GetComponent<Image>();
+            railImg.color = new Color(0.08f, 0.10f, 0.14f, 0.96f);
+
+            var goldEdge = new GameObject("RailGoldEdge", typeof(RectTransform), typeof(Image));
+            goldEdge.transform.SetParent(railRt, false);
+            var edgeRt = goldEdge.GetComponent<RectTransform>();
+            edgeRt.anchorMin = new Vector2(1f, 0f);
+            edgeRt.anchorMax = new Vector2(1f, 1f);
+            edgeRt.offsetMin = new Vector2(-3f, 0f);
+            edgeRt.offsetMax = Vector2.zero;
+            var edgeImg = goldEdge.GetComponent<Image>();
+            edgeImg.color = new Color(0.88f, 0.68f, 0.22f, 1f);
+            edgeImg.raycastTarget = false;
+
+            // Brand Header
+            var eyebrow = CreateText("TitleEyebrow", railRt, "FILIPINO STREET CARD GAME", 11, FontStyle.Bold, new Color(0.90f, 0.72f, 0.28f), TextAnchor.MiddleLeft);
+            eyebrow.rectTransform.anchorMin = new Vector2(0f, 1f);
+            eyebrow.rectTransform.anchorMax = new Vector2(1f, 1f);
+            eyebrow.rectTransform.offsetMin = new Vector2(32f, -68f);
+            eyebrow.rectTransform.offsetMax = new Vector2(-28f, -48f);
+
+            var title = CreateText("GameTitle", railRt, "3D TEKS\nMASTER", 46, FontStyle.Bold, new Color(1.0f, 0.85f, 0.24f), TextAnchor.MiddleLeft);
+            title.lineSpacing = 0.92f;
             title.rectTransform.anchorMin = new Vector2(0f, 1f);
             title.rectTransform.anchorMax = new Vector2(1f, 1f);
-            title.rectTransform.offsetMin = new Vector2(20f, -58f);
-            title.rectTransform.offsetMax = new Vector2(-20f, -10f);
+            title.rectTransform.offsetMin = new Vector2(30f, -184f);
+            title.rectTransform.offsetMax = new Vector2(-24f, -72f);
+            AddTextShadow(title.gameObject);
 
-            var sub = CreateText("GameSub", window, "BARANGAY SHOWDOWN  •  5 Areas • 41 Cards • Flick, Fuse & Rule!", 16, FontStyle.Bold, new Color(0.76f, 0.90f, 1.0f), TextAnchor.MiddleCenter);
+            var sub = CreateText("GameSub", railRt, "Barangay Showdown  •  Flick, Flip & Rule", 13, FontStyle.Bold, new Color(0.74f, 0.81f, 0.90f), TextAnchor.MiddleLeft);
             sub.rectTransform.anchorMin = new Vector2(0f, 1f);
             sub.rectTransform.anchorMax = new Vector2(1f, 1f);
-            sub.rectTransform.offsetMin = new Vector2(20f, -84f);
-            sub.rectTransform.offsetMax = new Vector2(-20f, -58f);
+            sub.rectTransform.offsetMin = new Vector2(32f, -214f);
+            sub.rectTransform.offsetMax = new Vector2(-28f, -188f);
 
-            // Avatar Preview Box + Selected Character Type Description
-            var previewBox = CreateRoundedPanel("StartAvatarBox", window, new Color(0.14f, 0.20f, 0.30f), new Vector2(124f, 124f));
-            previewBox.anchoredPosition = new Vector2(0f, 186f);
-            _startPreviewPortrait = CreateImage("StartAvatarImg", previewBox, CharacterResourceGenerator.GetCharacterPortraitSprite(PlayerCharacterType.StreetKid));
-            StretchFull(_startPreviewPortrait.rectTransform, 5f);
+            var headerDivider = new GameObject("TitleHeaderDivider", typeof(RectTransform), typeof(Image));
+            headerDivider.transform.SetParent(railRt, false);
+            var divRt = headerDivider.GetComponent<RectTransform>();
+            divRt.anchorMin = new Vector2(0f, 1f);
+            divRt.anchorMax = new Vector2(1f, 1f);
+            divRt.offsetMin = new Vector2(32f, -228f);
+            divRt.offsetMax = new Vector2(-32f, -226f);
+            var divImg = headerDivider.GetComponent<Image>();
+            divImg.color = new Color(0.20f, 0.25f, 0.34f, 1f);
+            divImg.raycastTarget = false;
 
-            _startCharacterDescText = CreateText("StartCharDesc", window, "STREET KID  •  Red Cap • Kalye Classic", 14, FontStyle.Bold, new Color(1.0f, 0.90f, 0.42f), TextAnchor.MiddleCenter);
-            _startCharacterDescText.rectTransform.anchoredPosition = new Vector2(0f, 108f);
-            _startCharacterDescText.rectTransform.sizeDelta = new Vector2(560f, 24f);
-
-            // Nickname Label + InputField
-            var nickLbl = CreateText("NickLbl", window, "SET YOUR NICKNAME:", 14, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            nickLbl.rectTransform.anchoredPosition = new Vector2(0f, 76f);
-            nickLbl.rectTransform.sizeDelta = new Vector2(360f, 22f);
-
-            var inputBg = CreateRoundedPanel("NicknameInputBg", window, new Color(0.06f, 0.09f, 0.16f, 1f), new Vector2(360f, 38f));
-            inputBg.anchoredPosition = new Vector2(0f, 44f);
-            AddOutline(inputBg.gameObject, new Color(0.42f, 0.62f, 0.92f), 2f);
-
-            _nicknameInput = inputBg.gameObject.AddComponent<InputField>();
-            _nicknameInput.characterLimit = 18;
-            var placeholderTxt = CreateText("Placeholder", inputBg, "Enter nickname...", 17, FontStyle.Italic, new Color(0.55f, 0.60f, 0.70f), TextAnchor.MiddleCenter);
-            StretchFull(placeholderTxt.rectTransform, 6f);
-            var inputText = CreateText("Text", inputBg, "", 19, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            StretchFull(inputText.rectTransform, 6f);
-            _nicknameInput.textComponent = inputText;
-            _nicknameInput.placeholder = placeholderTxt;
-            _nicknameInput.text = PlayerInventory.Instance != null ? PlayerInventory.Instance.PlayerNickname : "TeksMaster";
-
-            // 8 Character Type Picker Grid (2 rows x 4 columns)
-            var charLbl = CreateText("CharTypeLbl", window, "CHOOSE YOUR CHARACTER TYPE:", 14, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            charLbl.rectTransform.anchoredPosition = new Vector2(0f, 10f);
-            charLbl.rectTransform.sizeDelta = new Vector2(440f, 22f);
-
-            for (int i = 0; i < TeksCharacterPresets.Count; i++)
+            // Compact Matte Player Card (clickable shortcut to Character & Profile)
+            var playerStrip = CreateRoundedPanel("TitlePlayerCard", railRt, new Color(0.12f, 0.15f, 0.21f, 1f), new Vector2(372f, 72f));
+            playerStrip.anchorMin = new Vector2(0.5f, 1f);
+            playerStrip.anchorMax = new Vector2(0.5f, 1f);
+            playerStrip.pivot = new Vector2(0.5f, 1f);
+            playerStrip.anchoredPosition = new Vector2(0f, -244f);
+            AddOutline(playerStrip.gameObject, new Color(0.24f, 0.30f, 0.40f), 1.2f);
+            var playerStripBtn = playerStrip.gameObject.AddComponent<Button>();
+            ApplyButtonTint(playerStripBtn, new Color(0.12f, 0.15f, 0.21f, 1f));
+            playerStripBtn.onClick.AddListener(() =>
             {
-                var preset = TeksCharacterPresets.All[i];
-                int col = i % 4;
-                int row = i / 4;
-                float x = -282f + col * 188f;
-                float y = -24f - row * 42f;
-
-                var capturedType = preset.Type;
-                var cBtn = CreateButton("StartCharBtn_" + i, window, preset.DisplayName.ToUpper(), new Color(0.18f, 0.22f, 0.30f), 13, () => SelectStartCharacterType(capturedType));
-                var cRt = cBtn.GetComponent<RectTransform>();
-                cRt.anchoredPosition = new Vector2(x, y);
-                cRt.sizeDelta = new Vector2(178f, 36f);
-                AddOutline(cBtn.gameObject, new Color(0.28f, 0.36f, 0.48f), 1.2f);
-                _startCharacterBtnImgs[i] = cBtn.GetComponent<Image>();
-                _startCharacterBtnOutlines[i] = cBtn.GetComponent<Outline>();
-                var cTxt = cBtn.GetComponentInChildren<Text>();
-                if (cTxt != null)
+                TeksAudioManager.Instance?.PlayUiClick();
+                OpenSubModalFromMainMenu(() =>
                 {
-                    cTxt.resizeTextForBestFit = true;
-                    cTxt.resizeTextMinSize = 10;
-                    cTxt.resizeTextMaxSize = 13;
+                    if (_characterSelectModal != null) _characterSelectModal.SetActive(true);
+                });
+            });
+
+            var miniAvatarFrame = CreateRoundedPanel("TitleMiniAvatarFrame", playerStrip, new Color(0.07f, 0.09f, 0.14f, 1f), new Vector2(52f, 52f));
+            miniAvatarFrame.anchorMin = new Vector2(0f, 0.5f);
+            miniAvatarFrame.anchorMax = new Vector2(0f, 0.5f);
+            miniAvatarFrame.pivot = new Vector2(0f, 0.5f);
+            miniAvatarFrame.anchoredPosition = new Vector2(10f, 0f);
+            miniAvatarFrame.GetComponent<Image>().raycastTarget = false;
+            AddOutline(miniAvatarFrame.gameObject, new Color(0.84f, 0.66f, 0.24f), 1.2f);
+
+            _titlePlayerAvatarImg = CreateImage("TitleMiniAvatarImg", miniAvatarFrame, CharacterResourceGenerator.GetCharacterPortraitSprite(PlayerCharacterType.StreetKid));
+            _titlePlayerAvatarImg.preserveAspect = true;
+            StretchFull(_titlePlayerAvatarImg.rectTransform, 3f);
+
+            _titlePlayerNameText = CreateText("TitlePlayerName", playerStrip, "TEKSMASTER  •  STREET KID", 15, FontStyle.Bold, new Color(1.0f, 0.90f, 0.48f), TextAnchor.MiddleLeft);
+            _titlePlayerNameText.resizeTextForBestFit = true;
+            _titlePlayerNameText.resizeTextMinSize = 12;
+            _titlePlayerNameText.resizeTextMaxSize = 15;
+            _titlePlayerNameText.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            _titlePlayerNameText.rectTransform.anchorMax = new Vector2(1f, 1f);
+            _titlePlayerNameText.rectTransform.offsetMin = new Vector2(74f, 0f);
+            _titlePlayerNameText.rectTransform.offsetMax = new Vector2(-12f, -8f);
+            AddTextShadow(_titlePlayerNameText.gameObject);
+
+            _titlePlayerStatsText = CreateText("TitlePlayerStats", playerStrip, "0 Coins  •  0 Gems  •  0/41 Cards", 12, FontStyle.Normal, new Color(0.76f, 0.85f, 0.95f), TextAnchor.MiddleLeft);
+            _titlePlayerStatsText.resizeTextForBestFit = true;
+            _titlePlayerStatsText.resizeTextMinSize = 10;
+            _titlePlayerStatsText.resizeTextMaxSize = 12;
+            _titlePlayerStatsText.rectTransform.anchorMin = new Vector2(0f, 0f);
+            _titlePlayerStatsText.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            _titlePlayerStatsText.rectTransform.offsetMin = new Vector2(74f, 8f);
+            _titlePlayerStatsText.rectTransform.offsetMax = new Vector2(-12f, 0f);
+
+            // Clean 5-Button Matte Menu Stack
+            CreateTitleRailButton(
+                "StartPlayBtn",
+                railRt,
+                "PLAY",
+                new Color(0.15f, 0.58f, 0.30f),
+                new Color(0.28f, 0.78f, 0.44f),
+                -362f,
+                58f,
+                22,
+                null,
+                null,
+                OnStartPlayClicked,
+                outlineDist: 1.5f
+            );
+
+            CreateTitleRailButton(
+                "MenuCharacterBtn",
+                railRt,
+                "CHARACTER & PROFILE",
+                new Color(0.15f, 0.20f, 0.29f),
+                new Color(0.25f, 0.32f, 0.43f),
+                -430f,
+                48f,
+                15,
+                null,
+                new Color(0.32f, 0.64f, 0.96f),
+                () =>
+                {
+                    OpenSubModalFromMainMenu(() =>
+                    {
+                        if (_characterSelectModal != null) _characterSelectModal.SetActive(true);
+                    });
                 }
-            }
+            );
 
-            // Primary Play Button
-            var playBtn = CreateButton("StartPlayBtn", window, "PLAY BARANGAY SHOWDOWN!", new Color(0.18f, 0.76f, 0.34f), 22, OnStartPlayClicked);
-            var pRt = playBtn.GetComponent<RectTransform>();
-            pRt.anchoredPosition = new Vector2(0f, -130f);
-            pRt.sizeDelta = new Vector2(460f, 50f);
-            AddOutline(playBtn.gameObject, new Color(0.75f, 1.0f, 0.65f), 2f);
-
-            // Secondary Main Menu Navigation Grid (Collection, Shop, Missions, Modes, Settings, Exit)
-            var colBtn = CreateButton("MenuCollectionBtn", window, "CARD COLLECTION", new Color(0.20f, 0.48f, 0.82f), 14, () =>
-            {
-                OpenSubModalFromMainMenu(() =>
+            CreateTitleRailButton(
+                "MenuHowToPlayBtn",
+                railRt,
+                "HOW TO PLAY",
+                new Color(0.15f, 0.20f, 0.29f),
+                new Color(0.25f, 0.32f, 0.43f),
+                -490f,
+                48f,
+                15,
+                null,
+                new Color(0.95f, 0.76f, 0.24f),
+                () =>
                 {
-                    _inventoryModal.SetActive(true);
-                    SwitchInventoryTab(false);
-                });
-            });
-            var colRt = colBtn.GetComponent<RectTransform>();
-            colRt.anchoredPosition = new Vector2(-232f, -200f);
-            colRt.sizeDelta = new Vector2(216f, 40f);
+                    OpenSubModalFromMainMenu(() =>
+                    {
+                        _openedHowToPlayFromPause = false;
+                        if (_howToPlayModal != null) _howToPlayModal.SetActive(true);
+                    });
+                }
+            );
 
-            var shopMenuBtn = CreateButton("MenuShopBtn", window, "SARI-SARI SHOP", new Color(0.76f, 0.46f, 0.12f), 14, () =>
-            {
-                OpenSubModalFromMainMenu(() =>
+            CreateTitleRailButton(
+                "MenuSettingsBtn",
+                railRt,
+                "SETTINGS",
+                new Color(0.15f, 0.20f, 0.29f),
+                new Color(0.25f, 0.32f, 0.43f),
+                -550f,
+                48f,
+                15,
+                "settings",
+                new Color(0.54f, 0.66f, 0.82f),
+                () =>
                 {
-                    PopulateShopModal();
-                    _shopModal.SetActive(true);
-                });
-            });
-            var shRt = shopMenuBtn.GetComponent<RectTransform>();
-            shRt.anchoredPosition = new Vector2(0f, -200f);
-            shRt.sizeDelta = new Vector2(216f, 40f);
+                    OpenSubModalFromMainMenu(() =>
+                    {
+                        _openedSettingsFromPause = false;
+                        RefreshSettingsModal();
+                        _settingsModal.SetActive(true);
+                    });
+                }
+            );
 
-            var missionsMenuBtn = CreateButton("MenuMissionsBtn", window, "MISSIONS & BADGES", new Color(0.58f, 0.26f, 0.82f), 14, () =>
-            {
-                OpenSubModalFromMainMenu(() =>
-                {
-                    PopulateQuestsModal();
-                    _questsModal.SetActive(true);
-                });
-            });
-            var miRt = missionsMenuBtn.GetComponent<RectTransform>();
-            miRt.anchoredPosition = new Vector2(232f, -200f);
-            miRt.sizeDelta = new Vector2(216f, 40f);
+            CreateTitleRailButton(
+                "MenuExitBtn",
+                railRt,
+                "EXIT GAME",
+                new Color(0.56f, 0.17f, 0.19f),
+                new Color(0.76f, 0.28f, 0.30f),
+                -618f,
+                48f,
+                15,
+                null,
+                null,
+                OnExitGameClicked
+            );
 
-            var modesMenuBtn = CreateButton("MenuModesBtn", window, "TOURNAMENT", new Color(0.84f, 0.54f, 0.10f), 14, () =>
-            {
-                OpenSubModalFromMainMenu(() =>
-                {
-                    PopulateModesModal();
-                    _modesModal.SetActive(true);
-                });
-            });
-            var moRt = modesMenuBtn.GetComponent<RectTransform>();
-            moRt.anchoredPosition = new Vector2(-232f, -252f);
-            moRt.sizeDelta = new Vector2(216f, 40f);
-
-            var settingsMenuBtn = CreateButton("MenuSettingsBtn", window, "SETTINGS", new Color(0.28f, 0.36f, 0.50f), 14, () =>
-            {
-                OpenSubModalFromMainMenu(() =>
-                {
-                    _openedSettingsFromPause = false;
-                    RefreshSettingsModal();
-                    _settingsModal.SetActive(true);
-                });
-            });
-            var seRt = settingsMenuBtn.GetComponent<RectTransform>();
-            seRt.anchoredPosition = new Vector2(0f, -252f);
-            seRt.sizeDelta = new Vector2(216f, 40f);
-
-            var exitMenuBtn = CreateButton("MenuExitBtn", window, "EXIT GAME", new Color(0.72f, 0.20f, 0.22f), 14, OnExitGameClicked);
-            var exRt = exitMenuBtn.GetComponent<RectTransform>();
-            exRt.anchoredPosition = new Vector2(232f, -252f);
-            exRt.sizeDelta = new Vector2(216f, 40f);
+            // Bottom Control Hint Strip
+            var controlsHint = CreateText(
+                "TitleControlsHint",
+                railRt,
+                "WASD Move  •  E Interact  •  SPACE Flick  •  ESC Pause",
+                11,
+                FontStyle.Normal,
+                new Color(0.54f, 0.62f, 0.72f),
+                TextAnchor.MiddleLeft
+            );
+            controlsHint.resizeTextForBestFit = true;
+            controlsHint.resizeTextMinSize = 9;
+            controlsHint.resizeTextMaxSize = 11;
+            controlsHint.rectTransform.anchorMin = new Vector2(0f, 0f);
+            controlsHint.rectTransform.anchorMax = new Vector2(1f, 0f);
+            controlsHint.rectTransform.offsetMin = new Vector2(28f, 22f);
+            controlsHint.rectTransform.offsetMax = new Vector2(-28f, 46f);
 
             var initialChar = PlayerInventory.Instance != null ? PlayerInventory.Instance.SelectedCharacterType : PlayerCharacterType.StreetKid;
             SelectStartCharacterType(initialChar);
@@ -335,10 +423,506 @@ namespace TeksMaster.UI
             ShowMainMenu();
         }
 
+        private void CreateTitleRailButton(
+            string name,
+            RectTransform railRt,
+            string label,
+            Color bgColor,
+            Color outlineColor,
+            float yPos,
+            float height,
+            int fontSize,
+            string iconName,
+            Color? accentBarColor,
+            Action onClick,
+            float outlineDist = 1.2f)
+        {
+            var btn = CreateStyledMenuButton(
+                name,
+                railRt,
+                label,
+                bgColor,
+                outlineColor,
+                new Vector2(0f, yPos),
+                new Vector2(372f, height),
+                fontSize,
+                iconName,
+                onClick,
+                accentBarColor: accentBarColor,
+                outlineDist: outlineDist
+            );
+            var rt = btn.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0f, yPos);
+        }
+
+        private void CreateCharacterSelectModal()
+        {
+            _characterSelectModal = CreateModalBackdrop("CharacterSelectModal", new Vector2(860f, 560f), out RectTransform window);
+            window.GetComponent<Image>().color = new Color(0.09f, 0.11f, 0.16f, 0.99f);
+            AddOutline(window.gameObject, new Color(0.30f, 0.37f, 0.48f), 1.6f);
+
+            var headerBar = CreateRoundedPanel("CharHeaderBar", window, new Color(0.06f, 0.08f, 0.13f, 1f), Vector2.zero);
+            headerBar.anchorMin = new Vector2(0f, 1f);
+            headerBar.anchorMax = new Vector2(1f, 1f);
+            headerBar.offsetMin = new Vector2(2f, -62f);
+            headerBar.offsetMax = new Vector2(-2f, -2f);
+            headerBar.GetComponent<Image>().raycastTarget = false;
+
+            var headerGoldRule = CreateRoundedPanel("CharHeaderGoldRule", headerBar, new Color(0.90f, 0.72f, 0.24f), Vector2.zero);
+            headerGoldRule.anchorMin = new Vector2(0f, 0f);
+            headerGoldRule.anchorMax = new Vector2(1f, 0f);
+            headerGoldRule.offsetMin = Vector2.zero;
+            headerGoldRule.offsetMax = new Vector2(0f, 2f);
+            headerGoldRule.GetComponent<Image>().raycastTarget = false;
+
+            var headerTitle = CreateText("CharModalTitle", headerBar, "CHARACTER & NICKNAME", 24, FontStyle.Bold, new Color(1.0f, 0.85f, 0.24f), TextAnchor.MiddleLeft);
+            headerTitle.rectTransform.anchorMin = new Vector2(0f, 0f);
+            headerTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
+            headerTitle.rectTransform.offsetMin = new Vector2(24f, 4f);
+            headerTitle.rectTransform.offsetMax = new Vector2(-80f, -4f);
+            AddTextShadow(headerTitle.gameObject);
+
+            var closeBtn = CreateButton("CloseCharModalBtn", headerBar, "X", new Color(0.76f, 0.20f, 0.22f), 17, CloseAllModals);
+            var closeRt = closeBtn.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(1f, 0.5f);
+            closeRt.anchorMax = new Vector2(1f, 0.5f);
+            closeRt.anchoredPosition = new Vector2(-30f, 0f);
+            closeRt.sizeDelta = new Vector2(36f, 36f);
+
+            // Left Profile Card (280 x 404)
+            var profileCard = CreateRoundedPanel("CharProfileCard", window, new Color(0.11f, 0.14f, 0.20f, 1f), new Vector2(280f, 404f));
+            profileCard.anchorMin = new Vector2(0f, 1f);
+            profileCard.anchorMax = new Vector2(0f, 1f);
+            profileCard.pivot = new Vector2(0f, 1f);
+            profileCard.anchoredPosition = new Vector2(24f, -76f);
+            profileCard.GetComponent<Image>().raycastTarget = false;
+            AddOutline(profileCard.gameObject, new Color(0.24f, 0.30f, 0.40f), 1.3f);
+
+            var previewBox = CreateRoundedPanel("StartAvatarBox", profileCard, new Color(0.08f, 0.11f, 0.16f), new Vector2(136f, 136f));
+            previewBox.anchorMin = new Vector2(0.5f, 1f);
+            previewBox.anchorMax = new Vector2(0.5f, 1f);
+            previewBox.pivot = new Vector2(0.5f, 1f);
+            previewBox.anchoredPosition = new Vector2(0f, -18f);
+            AddOutline(previewBox.gameObject, new Color(0.95f, 0.78f, 0.28f), 2f);
+            _startAvatarFrameOutline = previewBox.GetComponent<Outline>();
+
+            var previewInner = CreateRoundedPanel("AvatarInnerMatte", previewBox, new Color(0.05f, 0.08f, 0.12f), Vector2.zero);
+            StretchFull(previewInner, 4f);
+            _startPreviewPortrait = CreateImage("StartAvatarImg", previewInner, CharacterResourceGenerator.GetCharacterPortraitSprite(PlayerCharacterType.StreetKid));
+            _startPreviewPortrait.preserveAspect = true;
+            StretchFull(_startPreviewPortrait.rectTransform, 4f);
+
+            _startCharacterDescText = CreateText("StartCharDesc", profileCard, "", 14, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            _startCharacterDescText.supportRichText = true;
+            _startCharacterDescText.lineSpacing = 1.15f;
+            _startCharacterDescText.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            _startCharacterDescText.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            _startCharacterDescText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            _startCharacterDescText.rectTransform.anchoredPosition = new Vector2(0f, -162f);
+            _startCharacterDescText.rectTransform.sizeDelta = new Vector2(248f, 44f);
+
+            var nickLbl = CreateText("NickLbl", profileCard, "NICKNAME", 11, FontStyle.Bold, new Color(0.72f, 0.82f, 0.94f), TextAnchor.MiddleCenter);
+            nickLbl.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            nickLbl.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            nickLbl.rectTransform.pivot = new Vector2(0.5f, 1f);
+            nickLbl.rectTransform.anchoredPosition = new Vector2(0f, -214f);
+            nickLbl.rectTransform.sizeDelta = new Vector2(244f, 18f);
+
+            var inputBg = CreateRoundedPanel("NicknameInputBg", profileCard, new Color(0.06f, 0.08f, 0.13f, 1f), new Vector2(244f, 38f));
+            inputBg.anchorMin = new Vector2(0.5f, 1f);
+            inputBg.anchorMax = new Vector2(0.5f, 1f);
+            inputBg.pivot = new Vector2(0.5f, 1f);
+            inputBg.anchoredPosition = new Vector2(0f, -236f);
+            AddOutline(inputBg.gameObject, new Color(0.36f, 0.56f, 0.84f), 1.5f);
+
+            _nicknameInput = inputBg.gameObject.AddComponent<InputField>();
+            _nicknameInput.characterLimit = 18;
+            var placeholderTxt = CreateText("Placeholder", inputBg, "Enter nickname...", 15, FontStyle.Italic, new Color(0.55f, 0.60f, 0.70f), TextAnchor.MiddleCenter);
+            StretchFull(placeholderTxt.rectTransform, 6f);
+            var inputText = CreateText("Text", inputBg, "", 17, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            StretchFull(inputText.rectTransform, 6f);
+            _nicknameInput.textComponent = inputText;
+            _nicknameInput.placeholder = placeholderTxt;
+            _nicknameInput.text = PlayerInventory.Instance != null ? PlayerInventory.Instance.PlayerNickname : "TeksMaster";
+
+            var summaryPill = CreateRoundedPanel("ProfileSummaryPill", profileCard, new Color(0.07f, 0.10f, 0.15f, 1f), new Vector2(244f, 40f));
+            summaryPill.anchorMin = new Vector2(0.5f, 1f);
+            summaryPill.anchorMax = new Vector2(0.5f, 1f);
+            summaryPill.pivot = new Vector2(0.5f, 1f);
+            summaryPill.anchoredPosition = new Vector2(0f, -296f);
+            summaryPill.GetComponent<Image>().raycastTarget = false;
+            AddOutline(summaryPill.gameObject, new Color(0.22f, 0.28f, 0.38f), 1.1f);
+            _startProfileSummaryText = CreateText("ProfileSummaryTxt", summaryPill, "Kalye Rookie  •  0/41 Cards  •  0 Wins", 11, FontStyle.Bold, new Color(0.76f, 0.88f, 0.98f), TextAnchor.MiddleCenter);
+            _startProfileSummaryText.resizeTextForBestFit = true;
+            _startProfileSummaryText.resizeTextMinSize = 9;
+            _startProfileSummaryText.resizeTextMaxSize = 11;
+            StretchFull(_startProfileSummaryText.rectTransform, 6f);
+
+            // Right Card: 4x2 Character Roster (516 x 404)
+            var rosterCard = CreateRoundedPanel("CharRosterCard", window, new Color(0.11f, 0.14f, 0.20f, 1f), new Vector2(516f, 404f));
+            rosterCard.anchorMin = new Vector2(1f, 1f);
+            rosterCard.anchorMax = new Vector2(1f, 1f);
+            rosterCard.pivot = new Vector2(1f, 1f);
+            rosterCard.anchoredPosition = new Vector2(-24f, -76f);
+            rosterCard.GetComponent<Image>().raycastTarget = false;
+            AddOutline(rosterCard.gameObject, new Color(0.24f, 0.30f, 0.40f), 1.3f);
+
+            var charLbl = CreateText("CharTypeLbl", rosterCard, "CHOOSE YOUR BARANGAY STYLE", 14, FontStyle.Bold, new Color(1.0f, 0.85f, 0.28f), TextAnchor.MiddleLeft);
+            charLbl.rectTransform.anchorMin = new Vector2(0f, 1f);
+            charLbl.rectTransform.anchorMax = new Vector2(1f, 1f);
+            charLbl.rectTransform.offsetMin = new Vector2(16f, -36f);
+            charLbl.rectTransform.offsetMax = new Vector2(-16f, -10f);
+            AddTextShadow(charLbl.gameObject);
+
+            for (int i = 0; i < TeksCharacterPresets.Count; i++)
+            {
+                var preset = TeksCharacterPresets.All[i];
+                int col = i % 4;
+                int row = i / 4;
+                float tileX = 15f + col * 124f;
+                float tileY = -46f - row * 168f;
+
+                var capturedType = preset.Type;
+                var cBtn = CreateButton("StartCharBtn_" + i, rosterCard, "", new Color(0.14f, 0.17f, 0.24f), 11, () => SelectStartCharacterType(capturedType));
+                var cRt = cBtn.GetComponent<RectTransform>();
+                cRt.anchorMin = new Vector2(0f, 1f);
+                cRt.anchorMax = new Vector2(0f, 1f);
+                cRt.pivot = new Vector2(0f, 1f);
+                cRt.anchoredPosition = new Vector2(tileX, tileY);
+                cRt.sizeDelta = new Vector2(114f, 154f);
+                ApplyButtonTint(cBtn, new Color(0.14f, 0.17f, 0.24f));
+                AddOutline(cBtn.gameObject, new Color(0.26f, 0.32f, 0.42f), 1.2f);
+                _startCharacterBtnImgs[i] = cBtn.GetComponent<Image>();
+                _startCharacterBtnOutlines[i] = cBtn.GetComponent<Outline>();
+
+                var tileMatte = CreateRoundedPanel("TilePortraitFrame", cRt, new Color(0.07f, 0.09f, 0.14f, 1f), new Vector2(86f, 86f));
+                tileMatte.anchorMin = new Vector2(0.5f, 1f);
+                tileMatte.anchorMax = new Vector2(0.5f, 1f);
+                tileMatte.pivot = new Vector2(0.5f, 1f);
+                tileMatte.anchoredPosition = new Vector2(0f, -12f);
+                tileMatte.GetComponent<Image>().raycastTarget = false;
+                AddOutline(tileMatte.gameObject, new Color(1f, 1f, 1f, 0.14f), 1f);
+
+                var tilePortrait = CreateImage("TilePortrait", tileMatte, CharacterResourceGenerator.GetCharacterPortraitSprite(preset.Type));
+                tilePortrait.preserveAspect = true;
+                StretchFull(tilePortrait.rectTransform, 4f);
+
+                var nameStrip = CreateRoundedPanel("TileLabelStrip", cRt, new Color(0.07f, 0.09f, 0.14f, 0.94f), new Vector2(102f, 36f));
+                nameStrip.anchorMin = new Vector2(0.5f, 0f);
+                nameStrip.anchorMax = new Vector2(0.5f, 0f);
+                nameStrip.pivot = new Vector2(0.5f, 0f);
+                nameStrip.anchoredPosition = new Vector2(0f, 8f);
+                nameStrip.GetComponent<Image>().raycastTarget = false;
+
+                var cTxt = CreateText("TileName", nameStrip, preset.DisplayName.ToUpper(), 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+                cTxt.resizeTextForBestFit = true;
+                cTxt.resizeTextMinSize = 9;
+                cTxt.resizeTextMaxSize = 11;
+                StretchFull(cTxt.rectTransform, 3f);
+                AddTextShadow(cTxt.gameObject);
+            }
+
+            // Bottom Save & Back Button
+            var saveBackBtn = CreateStyledMenuButton(
+                "CharSaveBackBtn",
+                window,
+                "SAVE & BACK",
+                new Color(0.15f, 0.58f, 0.30f),
+                new Color(0.30f, 0.78f, 0.46f),
+                new Vector2(0f, 20f),
+                new Vector2(260f, 44f),
+                16,
+                null,
+                () =>
+                {
+                    string nick = _nicknameInput != null ? _nicknameInput.text : "TeksMaster";
+                    PlayerInventory.Instance?.StartGameWithProfile(nick, _pendingStartCharacterType);
+                    CloseAllModals();
+                }
+            );
+            var sbRt = saveBackBtn.GetComponent<RectTransform>();
+            sbRt.anchorMin = new Vector2(0.5f, 0f);
+            sbRt.anchorMax = new Vector2(0.5f, 0f);
+            sbRt.pivot = new Vector2(0.5f, 0f);
+            sbRt.anchoredPosition = new Vector2(0f, 20f);
+
+            _characterSelectModal.SetActive(false);
+        }
+
+        private void CreateHowToPlayModal()
+        {
+            _howToPlayModal = CreateModalBackdrop("HowToPlayModal", new Vector2(780f, 560f), out RectTransform window);
+            window.GetComponent<Image>().color = new Color(0.09f, 0.11f, 0.16f, 0.99f);
+            AddOutline(window.gameObject, new Color(0.30f, 0.37f, 0.48f), 1.6f);
+
+            var headerBar = CreateRoundedPanel("HtpHeaderBar", window, new Color(0.06f, 0.08f, 0.13f, 1f), Vector2.zero);
+            headerBar.anchorMin = new Vector2(0f, 1f);
+            headerBar.anchorMax = new Vector2(1f, 1f);
+            headerBar.offsetMin = new Vector2(2f, -62f);
+            headerBar.offsetMax = new Vector2(-2f, -2f);
+            headerBar.GetComponent<Image>().raycastTarget = false;
+
+            var headerGoldRule = CreateRoundedPanel("HtpHeaderGoldRule", headerBar, new Color(0.90f, 0.72f, 0.24f), Vector2.zero);
+            headerGoldRule.anchorMin = new Vector2(0f, 0f);
+            headerGoldRule.anchorMax = new Vector2(1f, 0f);
+            headerGoldRule.offsetMin = Vector2.zero;
+            headerGoldRule.offsetMax = new Vector2(0f, 2f);
+            headerGoldRule.GetComponent<Image>().raycastTarget = false;
+
+            var headerTitle = CreateText("HtpTitle", headerBar, "HOW TO PLAY", 24, FontStyle.Bold, new Color(1.0f, 0.85f, 0.24f), TextAnchor.MiddleLeft);
+            headerTitle.rectTransform.anchorMin = new Vector2(0f, 0f);
+            headerTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
+            headerTitle.rectTransform.offsetMin = new Vector2(24f, 4f);
+            headerTitle.rectTransform.offsetMax = new Vector2(-80f, -4f);
+            AddTextShadow(headerTitle.gameObject);
+
+            var closeBtn = CreateButton("CloseHtpBtn", headerBar, "X", new Color(0.76f, 0.20f, 0.22f), 17, CloseHowToPlayModal);
+            var closeRt = closeBtn.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(1f, 0.5f);
+            closeRt.anchorMax = new Vector2(1f, 0.5f);
+            closeRt.anchoredPosition = new Vector2(-30f, 0f);
+            closeRt.sizeDelta = new Vector2(36f, 36f);
+
+            CreateHowToPlayCard(
+                window,
+                "1. CONTROLS & EXPLORATION",
+                "• <b>WASD / Arrow Keys</b>: Walk around the Barangay\n" +
+                "• <b>Right-Click + Drag</b>: Rotate camera\n" +
+                "• <b>E</b>: Challenge NPCs & open Sari-Sari Store\n" +
+                "• <b>I / F / Q / G / P</b>: Inventory, Fusion, Missions, Tournament & Shop\n" +
+                "• <b>ESC</b>: Pause Game",
+                new Color(0.32f, 0.64f, 0.96f),
+                new Vector2(25f, -78f)
+            );
+
+            CreateHowToPlayCard(
+                window,
+                "2. 2-CARD TEKS RULES",
+                "• Every battle uses <b>2 cards</b>: your Pamato vs the rival's Pamato.\n" +
+                "• <b>CHUB (Face-Up)</b> beats <b>CHA (Face-Down)</b>!\n" +
+                "• Same sides (both Chub or both Cha) = <b>TABLA (Tie)</b> and automatic retry.\n" +
+                "• You always keep your Pamato cards — win Coins & Gems!",
+                new Color(0.95f, 0.76f, 0.24f),
+                new Vector2(399f, -78f)
+            );
+
+            CreateHowToPlayCard(
+                window,
+                "3. FLICKING & TIMING",
+                "• Pick a Coin Wager or Free Match before throwing.\n" +
+                "• Press <b>SPACE</b> when the curved meter hits the green <b>Sweet Spot</b>!\n" +
+                "• Great timing gives higher throws and faster air flips.\n" +
+                "• Higher card rarity and star rank boost your Chub odds!",
+                new Color(0.24f, 0.78f, 0.44f),
+                new Vector2(25f, -280f)
+            );
+
+            CreateHowToPlayCard(
+                window,
+                "4. COLLECT, FUSE & RULE",
+                "• Visit <b>Aling Nena's Sari-Sari Store</b> for singles, packs & Daily Free Draws.\n" +
+                "• Open <b>Fusion Lab [F]</b> to fuse duplicates and raise card stars.\n" +
+                "• Beat Barangay rivals to unlock all <b>5 Areas</b>.\n" +
+                "• Enter the <b>Tournament [G]</b> to prove you're the Teks Master!",
+                new Color(0.70f, 0.44f, 0.96f),
+                new Vector2(399f, -280f)
+            );
+
+            var gotItBtn = CreateStyledMenuButton(
+                "HtpGotItBtn",
+                window,
+                "GOT IT!",
+                new Color(0.15f, 0.58f, 0.30f),
+                new Color(0.30f, 0.78f, 0.46f),
+                new Vector2(0f, 22f),
+                new Vector2(240f, 44f),
+                16,
+                null,
+                CloseHowToPlayModal
+            );
+            var giRt = gotItBtn.GetComponent<RectTransform>();
+            giRt.anchorMin = new Vector2(0.5f, 0f);
+            giRt.anchorMax = new Vector2(0.5f, 0f);
+            giRt.pivot = new Vector2(0.5f, 0f);
+            giRt.anchoredPosition = new Vector2(0f, 22f);
+
+            _howToPlayModal.SetActive(false);
+        }
+
+        private void CloseHowToPlayModal()
+        {
+            if (_howToPlayModal != null) _howToPlayModal.SetActive(false);
+            if (_openedHowToPlayFromPause)
+            {
+                _openedHowToPlayFromPause = false;
+                if (_pauseModal != null) _pauseModal.SetActive(true);
+                SyncPlayerMovementLock();
+                return;
+            }
+            CloseAllModals();
+        }
+
+        private void CreateHowToPlayCard(RectTransform parent, string title, string body, Color accentColor, Vector2 topLeftPos)
+        {
+            var card = CreateRoundedPanel("HtpCard_" + title, parent, new Color(0.12f, 0.15f, 0.21f, 1f), new Vector2(356f, 186f));
+            card.anchorMin = new Vector2(0f, 1f);
+            card.anchorMax = new Vector2(0f, 1f);
+            card.pivot = new Vector2(0f, 1f);
+            card.anchoredPosition = topLeftPos;
+            card.GetComponent<Image>().raycastTarget = false;
+            AddOutline(card.gameObject, new Color(0.24f, 0.30f, 0.40f), 1.2f);
+
+            var accentBar = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
+            accentBar.transform.SetParent(card, false);
+            var barRt = accentBar.GetComponent<RectTransform>();
+            barRt.anchorMin = new Vector2(0f, 0f);
+            barRt.anchorMax = new Vector2(0f, 1f);
+            barRt.offsetMin = new Vector2(0f, 8f);
+            barRt.offsetMax = new Vector2(4f, -8f);
+            var barImg = accentBar.GetComponent<Image>();
+            barImg.color = accentColor;
+            barImg.raycastTarget = false;
+
+            var titleTxt = CreateText("Title", card, title, 14, FontStyle.Bold, accentColor, TextAnchor.MiddleLeft);
+            titleTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
+            titleTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            titleTxt.rectTransform.offsetMin = new Vector2(16f, -38f);
+            titleTxt.rectTransform.offsetMax = new Vector2(-14f, -10f);
+            AddTextShadow(titleTxt.gameObject);
+
+            var bodyTxt = CreateText("Body", card, body, 13, FontStyle.Normal, new Color(0.86f, 0.91f, 0.98f), TextAnchor.UpperLeft);
+            bodyTxt.supportRichText = true;
+            bodyTxt.lineSpacing = 1.24f;
+            bodyTxt.resizeTextForBestFit = true;
+            bodyTxt.resizeTextMinSize = 10;
+            bodyTxt.resizeTextMaxSize = 13;
+            bodyTxt.rectTransform.anchorMin = new Vector2(0f, 0f);
+            bodyTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            bodyTxt.rectTransform.offsetMin = new Vector2(16f, 12f);
+            bodyTxt.rectTransform.offsetMax = new Vector2(-14f, -42f);
+        }
+
+        private Button CreateStyledMenuButton(
+            string name,
+            Transform parent,
+            string label,
+            Color bgColor,
+            Color outlineColor,
+            Vector2 anchoredPos,
+            Vector2 size,
+            int fontSize,
+            string iconName,
+            Action onClick,
+            string rightIconName = null,
+            Color? accentBarColor = null,
+            float outlineDist = 1.2f)
+        {
+            var btn = CreateButton(name, parent, "", bgColor, fontSize, onClick);
+            var rt = btn.GetComponent<RectTransform>();
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = size;
+            ApplyButtonTint(btn, bgColor);
+            AddOutline(btn.gameObject, outlineColor, outlineDist);
+
+            // Subtle matte bottom bevel lip (replaces glossy glass sheen)
+            var bottomLip = new GameObject("BottomLip", typeof(RectTransform), typeof(Image));
+            bottomLip.transform.SetParent(rt, false);
+            var lipRt = bottomLip.GetComponent<RectTransform>();
+            lipRt.anchorMin = new Vector2(0f, 0f);
+            lipRt.anchorMax = new Vector2(1f, 0f);
+            lipRt.offsetMin = new Vector2(2f, 0f);
+            lipRt.offsetMax = new Vector2(-2f, 3f);
+            var lipImg = bottomLip.GetComponent<Image>();
+            lipImg.color = new Color(0f, 0f, 0f, 0.24f);
+            lipImg.raycastTarget = false;
+
+            if (accentBarColor.HasValue)
+            {
+                var accent = new GameObject("LeftAccentBar", typeof(RectTransform), typeof(Image));
+                accent.transform.SetParent(rt, false);
+                var acRt = accent.GetComponent<RectTransform>();
+                acRt.anchorMin = new Vector2(0f, 0f);
+                acRt.anchorMax = new Vector2(0f, 1f);
+                acRt.offsetMin = new Vector2(0f, 6f);
+                acRt.offsetMax = new Vector2(4f, -6f);
+                var acImg = accent.GetComponent<Image>();
+                acImg.color = accentBarColor.Value;
+                acImg.raycastTarget = false;
+            }
+
+            float leftPad = accentBarColor.HasValue ? 14f : 8f;
+            float rightPad = 8f;
+            if (!string.IsNullOrEmpty(iconName))
+            {
+                var ic = CreateImage("LeftIcon", rt, CardArtGenerator.GetUIIconSprite(iconName));
+                ic.preserveAspect = true;
+                ic.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+                ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                ic.rectTransform.anchoredPosition = new Vector2(24f, 0f);
+                ic.rectTransform.sizeDelta = new Vector2(20f, 20f);
+                leftPad = 40f;
+            }
+            if (!string.IsNullOrEmpty(rightIconName))
+            {
+                var ric = CreateImage("RightIcon", rt, CardArtGenerator.GetUIIconSprite(rightIconName));
+                ric.preserveAspect = true;
+                ric.rectTransform.anchorMin = new Vector2(1f, 0.5f);
+                ric.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+                ric.rectTransform.anchoredPosition = new Vector2(-24f, 0f);
+                ric.rectTransform.sizeDelta = new Vector2(20f, 20f);
+                rightPad = 40f;
+            }
+
+            var lbl = CreateText("Label", rt, label, fontSize, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            lbl.resizeTextForBestFit = true;
+            lbl.resizeTextMinSize = Mathf.Max(10, fontSize - 3);
+            lbl.resizeTextMaxSize = fontSize;
+            lbl.rectTransform.anchorMin = Vector2.zero;
+            lbl.rectTransform.anchorMax = Vector2.one;
+            lbl.rectTransform.offsetMin = new Vector2(leftPad, 2f);
+            lbl.rectTransform.offsetMax = new Vector2(-rightPad, -2f);
+            AddTextShadow(lbl.gameObject);
+
+            return btn;
+        }
+
+        private void RefreshTitlePlayerStrip()
+        {
+            var inv = PlayerInventory.Instance;
+            var preset = TeksCharacterPresets.GetPreset(_pendingStartCharacterType);
+            string nick = inv != null && !string.IsNullOrWhiteSpace(inv.PlayerNickname) ? inv.PlayerNickname : "TeksMaster";
+
+            if (_titlePlayerAvatarImg != null)
+            {
+                _titlePlayerAvatarImg.sprite = CharacterResourceGenerator.GetCharacterPortraitSprite(_pendingStartCharacterType);
+            }
+            if (_titlePlayerNameText != null)
+            {
+                _titlePlayerNameText.text = $"{nick.ToUpper()}  •  {preset.DisplayName.ToUpper()}";
+            }
+            if (inv != null)
+            {
+                int ownedCount = inv.OwnedCards != null ? inv.OwnedCards.Count : 0;
+                int totalCards = TeksDatabase.AllCards != null ? TeksDatabase.AllCards.Count : 41;
+                if (_titlePlayerStatsText != null)
+                {
+                    _titlePlayerStatsText.text = $"{inv.Coins:N0} Coins  •  {inv.Gems:N0} Gems  •  {ownedCount}/{totalCards} Cards";
+                }
+                if (_startProfileSummaryText != null)
+                {
+                    _startProfileSummaryText.text = $"{inv.GetBarangayRankTitle()}  •  {ownedCount}/{totalCards} Cards  •  {inv.MatchesWon} Wins";
+                }
+            }
+        }
+
         public void ShowMainMenu()
         {
             _openedSubModalFromStartScreen = false;
             _openedSettingsFromPause = false;
+            _openedHowToPlayFromPause = false;
 
             CloseCardPickerModal();
             if (_inventoryModal != null) _inventoryModal.SetActive(false);
@@ -350,14 +934,18 @@ namespace TeksMaster.UI
             if (_profileModal != null) _profileModal.SetActive(false);
             if (_hiddenCardRevealModal != null) _hiddenCardRevealModal.SetActive(false);
             if (_exitConfirmModal != null) _exitConfirmModal.SetActive(false);
+            if (_characterSelectModal != null) _characterSelectModal.SetActive(false);
+            if (_howToPlayModal != null) _howToPlayModal.SetActive(false);
 
             if (PlayerInventory.Instance != null)
             {
-                if (_nicknameInput != null) _nicknameInput.text = PlayerInventory.Instance.PlayerNickname;
-                SelectStartCharacterType(PlayerInventory.Instance.SelectedCharacterType);
+                var inv = PlayerInventory.Instance;
+                if (_nicknameInput != null) _nicknameInput.text = inv.PlayerNickname;
+                SelectStartCharacterType(inv.SelectedCharacterType);
             }
 
             if (_startScreenRoot != null) _startScreenRoot.SetActive(true);
+            RefreshTitlePlayerStrip();
             if (Camera.main != null)
             {
                 var camFollow = Camera.main.GetComponent<CameraFollowController>();
@@ -368,7 +956,9 @@ namespace TeksMaster.UI
 
         private void OpenSubModalFromMainMenu(Action openAction)
         {
-            string nick = _nicknameInput != null ? _nicknameInput.text : "TeksMaster";
+            string nick = _nicknameInput != null
+                ? _nicknameInput.text
+                : (PlayerInventory.Instance != null ? PlayerInventory.Instance.PlayerNickname : "TeksMaster");
             PlayerInventory.Instance?.StartGameWithProfile(nick, _pendingStartCharacterType);
 
             _openedSubModalFromStartScreen = true;
@@ -381,7 +971,9 @@ namespace TeksMaster.UI
         {
             if (_openedSubModalFromStartScreen || (_startScreenRoot != null && _startScreenRoot.activeSelf))
             {
-                string nick = _nicknameInput != null ? _nicknameInput.text : "TeksMaster";
+                string nick = _nicknameInput != null
+                    ? _nicknameInput.text
+                    : (PlayerInventory.Instance != null ? PlayerInventory.Instance.PlayerNickname : "TeksMaster");
                 PlayerInventory.Instance?.StartGameWithProfile(nick, _pendingStartCharacterType);
                 _openedSubModalFromStartScreen = false;
                 if (_startScreenRoot != null) _startScreenRoot.SetActive(false);
@@ -404,7 +996,11 @@ namespace TeksMaster.UI
             }
             if (_startCharacterDescText != null)
             {
-                _startCharacterDescText.text = $"{preset.DisplayName.ToUpper()}  •  {preset.Subtitle}";
+                _startCharacterDescText.text = $"<color=#FFD94A>{preset.DisplayName.ToUpper()}</color>\n<size=12><color=#B8D8FF>{preset.Subtitle}</color></size>";
+            }
+            if (_startAvatarFrameOutline != null)
+            {
+                _startAvatarFrameOutline.effectColor = preset.AccentColor;
             }
 
             for (int i = 0; i < TeksCharacterPresets.Count; i++)
@@ -413,22 +1009,27 @@ namespace TeksMaster.UI
                 bool selected = p.Type == _pendingStartCharacterType;
                 if (_startCharacterBtnImgs[i] != null)
                 {
-                    _startCharacterBtnImgs[i].color = selected ? p.AccentColor : new Color(0.18f, 0.22f, 0.30f);
+                    _startCharacterBtnImgs[i].color = selected
+                        ? Color.Lerp(new Color(0.14f, 0.17f, 0.24f), p.AccentColor, 0.45f)
+                        : new Color(0.14f, 0.17f, 0.24f);
                 }
                 if (_startCharacterBtnOutlines[i] != null)
                 {
-                    _startCharacterBtnOutlines[i].effectColor = selected ? new Color(1.0f, 0.88f, 0.30f) : new Color(0.28f, 0.36f, 0.48f);
-                    float d = selected ? 2f : 1f;
+                    _startCharacterBtnOutlines[i].effectColor = selected ? new Color(0.95f, 0.78f, 0.26f) : new Color(0.26f, 0.32f, 0.42f);
+                    float d = selected ? 2.2f : 1.2f;
                     _startCharacterBtnOutlines[i].effectDistance = new Vector2(d, d);
                 }
             }
 
             PlayerInventory.Instance?.SetCharacterType(_pendingStartCharacterType);
+            RefreshTitlePlayerStrip();
         }
 
         private void OnStartPlayClicked()
         {
-            string nick = _nicknameInput != null ? _nicknameInput.text : "TeksMaster";
+            string nick = _nicknameInput != null
+                ? _nicknameInput.text
+                : (PlayerInventory.Instance != null ? PlayerInventory.Instance.PlayerNickname : "TeksMaster");
             PlayerInventory.Instance?.StartGameWithProfile(nick, _pendingStartCharacterType);
 
             _openedSubModalFromStartScreen = false;
@@ -441,7 +1042,7 @@ namespace TeksMaster.UI
             SyncPlayerMovementLock();
 
             string finalNick = PlayerInventory.Instance != null ? PlayerInventory.Instance.PlayerNickname : "TeksMaster";
-            ShowToast($"Maligayang pagdating, {finalNick}! Challenge Dodong & Mark or explore for Hidden Cards!");
+            ShowToast($"Maligayang pagdating, {finalNick}! Challenge Dodong & Mark or visit Aling Nena's Store!");
             RefreshAllUI();
         }
 
@@ -1201,16 +1802,9 @@ namespace TeksMaster.UI
             bool hasWaitingRound = tourneyActive && gm.RunState == ModeRunState.AwaitingNextRound;
             bool canAffordEntry = inv == null || inv.Coins >= TeksGameModeManager.TournamentEntryFee;
 
-            var banner = CreateRoundedPanel("TourneyHeroBanner", _modesHeroContainer, new Color(0.15f, 0.11f, 0.05f, 1f), Vector2.zero);
+            var banner = CreateRoundedPanel("TourneyHeroBanner", _modesHeroContainer, new Color(0.14f, 0.11f, 0.06f, 1f), Vector2.zero);
             StretchFull(banner, 0f);
-            AddOutline(banner.gameObject, new Color(0.98f, 0.78f, 0.22f), 2.2f);
-
-            var topGloss = CreateRoundedPanel("HeroGloss", banner, new Color(1f, 1f, 1f, 0.07f), Vector2.zero);
-            topGloss.anchorMin = new Vector2(0.01f, 0.58f);
-            topGloss.anchorMax = new Vector2(0.99f, 0.96f);
-            topGloss.offsetMin = Vector2.zero;
-            topGloss.offsetMax = Vector2.zero;
-            topGloss.GetComponent<Image>().raycastTarget = false;
+            AddOutline(banner.gameObject, new Color(0.92f, 0.74f, 0.22f), 1.8f);
 
             // Left: Trophy Medallion + Trophy Count Badge
             var medallion = CreateRoundedPanel("TrophyMedallion", banner, new Color(0.24f, 0.16f, 0.06f, 1f), new Vector2(78f, 78f));
@@ -1965,8 +2559,6 @@ namespace TeksMaster.UI
 
             int uniqueCards = inv.OwnedCards != null ? inv.OwnedCards.Count : 0;
             int totalCards = TeksDatabase.AllCards != null ? TeksDatabase.AllCards.Count : 41;
-            int hiddenFound = inv.CountDiscoveredHiddenCards();
-            int totalHidden = BarangayCourtBuilder.Instance != null ? BarangayCourtBuilder.Instance.GetTotalHiddenCardCount() : 12;
             int areasUnlocked = GetUnlockedAreaCount(inv);
             int totalRivals = (BarangayCourtBuilder.Instance != null && BarangayCourtBuilder.Instance.SpawnedOpponents != null && BarangayCourtBuilder.Instance.SpawnedOpponents.Count > 0)
                 ? BarangayCourtBuilder.Instance.SpawnedOpponents.Count
@@ -1976,8 +2568,8 @@ namespace TeksMaster.UI
             if (_profileProgressStatsText != null)
             {
                 _profileProgressStatsText.text =
-                    $"Unique Cards Collected: {uniqueCards} / {totalCards}    •    Hidden Cards Found: {hiddenFound} / {totalHidden}\n" +
-                    $"Barangay Areas Unlocked: {areasUnlocked} / 5    •    Rivals Defeated: {rivalsDefeated} / {totalRivals}";
+                    $"Unique Cards Collected: {uniqueCards} / {totalCards}    •    Barangay Areas Unlocked: {areasUnlocked} / 5\n" +
+                    $"Rivals Defeated: {rivalsDefeated} / {totalRivals}    •    Total Matches Played: {inv.MatchesPlayed}";
             }
 
             var equipped = inv.GetEquippedPamato(out var pamatoDef);
@@ -2012,7 +2604,7 @@ namespace TeksMaster.UI
                 }
 
                 AddProfileBadgePill(_profileBadgesRow, "Hot Hand", "3+ Streak", inv.BestWinStreak >= 3, new Color(0.92f, 0.44f, 0.16f));
-                AddProfileBadgePill(_profileBadgesRow, "Secret Hunter", "3+ Hidden", hiddenFound >= 3, new Color(0.20f, 0.72f, 0.56f));
+                AddProfileBadgePill(_profileBadgesRow, "Teks Veteran", "10+ Matches", inv.MatchesPlayed >= 10, new Color(0.20f, 0.72f, 0.56f));
                 AddProfileBadgePill(_profileBadgesRow, "Collector", "10+ Cards", uniqueCards >= 10, new Color(0.24f, 0.54f, 0.90f));
                 AddProfileBadgePill(_profileBadgesRow, "Tourney Champ", "1+ Trophy", inv.TournamentsWon >= 1, new Color(0.88f, 0.66f, 0.14f));
                 AddProfileBadgePill(_profileBadgesRow, "Barangay Legend", "10+ Wins", wins >= 10, new Color(0.68f, 0.30f, 0.88f));
@@ -2093,98 +2685,246 @@ namespace TeksMaster.UI
 
         private void CreatePauseModal()
         {
-            _pauseModal = CreateModalBackdrop("PauseMenuModal", new Vector2(540f, 580f), out RectTransform window);
+            _pauseModal = CreateModalBackdrop("PauseMenuModal", new Vector2(520f, 550f), out RectTransform window);
+            window.GetComponent<Image>().color = new Color(0.09f, 0.11f, 0.16f, 0.99f);
+            AddOutline(window.gameObject, new Color(0.86f, 0.68f, 0.24f), 1.8f);
 
-            var title = CreateText("PauseTitle", window, "GAME PAUSED", 30, FontStyle.Bold, new Color(1.0f, 0.85f, 0.26f), TextAnchor.MiddleCenter);
-            title.rectTransform.anchorMin = new Vector2(0f, 1f);
-            title.rectTransform.anchorMax = new Vector2(1f, 1f);
-            title.rectTransform.offsetMin = new Vector2(20f, -62f);
-            title.rectTransform.offsetMax = new Vector2(-20f, -14f);
+            // Header Bar
+            var headerBar = CreateRoundedPanel("PauseHeaderBar", window, new Color(0.05f, 0.08f, 0.15f, 1f), Vector2.zero);
+            headerBar.anchorMin = new Vector2(0f, 1f);
+            headerBar.anchorMax = new Vector2(1f, 1f);
+            headerBar.offsetMin = new Vector2(2f, -64f);
+            headerBar.offsetMax = new Vector2(-2f, -2f);
+            headerBar.GetComponent<Image>().raycastTarget = false;
 
-            _pauseStatusText = CreateText("PauseStatus", window, "Auto-save enabled • Your Barangay progress is protected", 14, FontStyle.Italic, new Color(0.74f, 0.88f, 1.0f), TextAnchor.MiddleCenter);
-            _pauseStatusText.rectTransform.anchorMin = new Vector2(0f, 1f);
-            _pauseStatusText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _pauseStatusText.rectTransform.offsetMin = new Vector2(20f, -92f);
-            _pauseStatusText.rectTransform.offsetMax = new Vector2(-20f, -64f);
+            var headerGoldRule = CreateRoundedPanel("PauseHeaderGoldRule", headerBar, new Color(0.96f, 0.76f, 0.24f), Vector2.zero);
+            headerGoldRule.anchorMin = new Vector2(0f, 0f);
+            headerGoldRule.anchorMax = new Vector2(1f, 0f);
+            headerGoldRule.offsetMin = Vector2.zero;
+            headerGoldRule.offsetMax = new Vector2(0f, 2f);
+            headerGoldRule.GetComponent<Image>().raycastTarget = false;
 
-            var resumeBtn = CreateButton("PauseResumeBtn", window, "RESUME GAME [ESC]", new Color(0.18f, 0.74f, 0.34f), 18, CloseAllModals);
+            var title = CreateText("PauseTitle", headerBar, "GAME PAUSED", 28, FontStyle.Bold, new Color(1.0f, 0.85f, 0.26f), TextAnchor.MiddleCenter);
+            StretchFull(title.rectTransform, 6f);
+            AddTextShadow(title.gameObject);
+
+            var closeBtn = CreateButton("PauseCloseBtn", headerBar, "X", new Color(0.84f, 0.20f, 0.20f), 17, CloseAllModals);
+            var closeRt = closeBtn.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(1f, 0.5f);
+            closeRt.anchorMax = new Vector2(1f, 0.5f);
+            closeRt.anchoredPosition = new Vector2(-28f, 0f);
+            closeRt.sizeDelta = new Vector2(36f, 36f);
+
+            // Player Snapshot Card (464 x 76)
+            var snapshotCard = CreateRoundedPanel("PauseSnapshotCard", window, new Color(0.10f, 0.15f, 0.25f, 0.96f), new Vector2(464f, 76f));
+            snapshotCard.anchorMin = new Vector2(0.5f, 1f);
+            snapshotCard.anchorMax = new Vector2(0.5f, 1f);
+            snapshotCard.pivot = new Vector2(0.5f, 1f);
+            snapshotCard.anchoredPosition = new Vector2(0f, -78f);
+            snapshotCard.GetComponent<Image>().raycastTarget = false;
+            AddOutline(snapshotCard.gameObject, new Color(0.28f, 0.42f, 0.64f), 1.4f);
+
+            var avatarFrame = CreateRoundedPanel("PauseAvatarFrame", snapshotCard, new Color(0.06f, 0.09f, 0.16f), new Vector2(54f, 54f));
+            avatarFrame.anchorMin = new Vector2(0f, 0.5f);
+            avatarFrame.anchorMax = new Vector2(0f, 0.5f);
+            avatarFrame.pivot = new Vector2(0f, 0.5f);
+            avatarFrame.anchoredPosition = new Vector2(12f, 0f);
+            avatarFrame.GetComponent<Image>().raycastTarget = false;
+            AddOutline(avatarFrame.gameObject, new Color(0.96f, 0.78f, 0.28f), 1.5f);
+
+            _pauseAvatarImg = CreateImage("PauseAvatarImg", avatarFrame, CharacterResourceGenerator.GetCharacterPortraitSprite(PlayerCharacterType.StreetKid));
+            _pauseAvatarImg.preserveAspect = true;
+            StretchFull(_pauseAvatarImg.rectTransform, 3f);
+
+            _pauseProfileNameText = CreateText("PauseProfileName", snapshotCard, "PLAYER  •  KALYE ROOKIE", 16, FontStyle.Bold, new Color(1.0f, 0.92f, 0.58f), TextAnchor.MiddleLeft);
+            _pauseProfileNameText.resizeTextForBestFit = true;
+            _pauseProfileNameText.resizeTextMinSize = 12;
+            _pauseProfileNameText.resizeTextMaxSize = 16;
+            _pauseProfileNameText.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            _pauseProfileNameText.rectTransform.anchorMax = new Vector2(1f, 1f);
+            _pauseProfileNameText.rectTransform.offsetMin = new Vector2(78f, 0f);
+            _pauseProfileNameText.rectTransform.offsetMax = new Vector2(-14f, -8f);
+            AddTextShadow(_pauseProfileNameText.gameObject);
+
+            _pauseStatusText = CreateText("PauseStatus", snapshotCard, "0 Coins  •  0 Gems  •  0/41 Cards", 13, FontStyle.Bold, new Color(0.76f, 0.90f, 1.0f), TextAnchor.MiddleLeft);
+            _pauseStatusText.resizeTextForBestFit = true;
+            _pauseStatusText.resizeTextMinSize = 10;
+            _pauseStatusText.resizeTextMaxSize = 13;
+            _pauseStatusText.rectTransform.anchorMin = new Vector2(0f, 0f);
+            _pauseStatusText.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            _pauseStatusText.rectTransform.offsetMin = new Vector2(78f, 8f);
+            _pauseStatusText.rectTransform.offsetMax = new Vector2(-14f, 0f);
+
+            // 1. Hero Resume Button
+            var resumeBtn = CreateStyledMenuButton(
+                "PauseResumeBtn",
+                window,
+                "RESUME GAME  [ESC]",
+                new Color(0.16f, 0.72f, 0.34f),
+                new Color(0.60f, 1.0f, 0.70f),
+                new Vector2(0f, -196f),
+                new Vector2(464f, 52f),
+                19,
+                null,
+                CloseAllModals,
+                outlineDist: 2.0f
+            );
             var rRt = resumeBtn.GetComponent<RectTransform>();
-            rRt.anchoredPosition = new Vector2(0f, 140f);
-            rRt.sizeDelta = new Vector2(360f, 48f);
+            rRt.anchorMin = new Vector2(0.5f, 1f);
+            rRt.anchorMax = new Vector2(0.5f, 1f);
+            rRt.pivot = new Vector2(0.5f, 0.5f);
+            rRt.anchoredPosition = new Vector2(0f, -196f);
 
-            var settingsBtn = CreateButton("PauseSettingsBtn", window, "SETTINGS (AUDIO & DISPLAY)", new Color(0.20f, 0.48f, 0.82f), 17, () =>
-            {
-                _openedSettingsFromPause = true;
-                _pauseModal.SetActive(false);
-                RefreshSettingsModal();
-                _settingsModal.SetActive(true);
-                SyncPlayerMovementLock();
-            });
+            // 2. Side-by-side Settings & Save Game Row
+            var settingsBtn = CreateStyledMenuButton(
+                "PauseSettingsBtn",
+                window,
+                "SETTINGS",
+                new Color(0.18f, 0.46f, 0.80f),
+                new Color(0.46f, 0.76f, 1.0f),
+                new Vector2(-119f, -260f),
+                new Vector2(226f, 48f),
+                15,
+                "settings",
+                () =>
+                {
+                    _openedSettingsFromPause = true;
+                    _pauseModal.SetActive(false);
+                    RefreshSettingsModal();
+                    _settingsModal.SetActive(true);
+                    SyncPlayerMovementLock();
+                }
+            );
             var sRt = settingsBtn.GetComponent<RectTransform>();
-            sRt.anchoredPosition = new Vector2(0f, 78f);
-            sRt.sizeDelta = new Vector2(360f, 48f);
+            sRt.anchorMin = new Vector2(0.5f, 1f);
+            sRt.anchorMax = new Vector2(0.5f, 1f);
+            sRt.pivot = new Vector2(0.5f, 0.5f);
+            sRt.anchoredPosition = new Vector2(-119f, -260f);
 
-            var saveBtn = CreateButton("PauseSaveBtn", window, "SAVE GAME", new Color(0.84f, 0.54f, 0.12f), 17, () =>
-            {
-                var inv = PlayerInventory.Instance;
-                bool ok = inv != null && inv.SaveToDisk();
-                TeksAudioManager.Instance?.PlayCoinClink();
-                if (ok)
+            var saveBtn = CreateStyledMenuButton(
+                "PauseSaveBtn",
+                window,
+                "SAVE GAME",
+                new Color(0.80f, 0.50f, 0.12f),
+                new Color(1.0f, 0.82f, 0.36f),
+                new Vector2(119f, -260f),
+                new Vector2(226f, 48f),
+                15,
+                "star",
+                () =>
                 {
-                    string nick = inv.PlayerNickname;
-                    int coins = inv.Coins;
-                    int cardCount = inv.OwnedCards != null ? inv.OwnedCards.Count : 0;
-                    if (_pauseStatusText != null)
+                    var inv = PlayerInventory.Instance;
+                    bool ok = inv != null && inv.SaveToDisk();
+                    TeksAudioManager.Instance?.PlayCoinClink();
+                    if (ok)
                     {
-                        _pauseStatusText.text = $"✓ Game Saved! ({nick} • {coins:N0} Coins • {cardCount} Cards • {DateTime.Now:HH:mm})";
+                        string nick = inv.PlayerNickname;
+                        int coins = inv.Coins;
+                        int cardCount = inv.OwnedCards != null ? inv.OwnedCards.Count : 0;
+                        if (_pauseStatusText != null)
+                        {
+                            _pauseStatusText.text = $"✓ Game Saved! ({nick} • {coins:N0}c • {cardCount} Cards • {DateTime.Now:HH:mm})";
+                        }
+                        ShowToast("✓ Progress Saved Successfully! Your cards, coins & stats are safe.");
                     }
-                    ShowToast("✓ Progress Saved Successfully! Your cards, coins & stats are safe.");
+                    else
+                    {
+                        const string fallbackMsg = "Could not write save file — local profile synced.";
+                        if (_pauseStatusText != null) _pauseStatusText.text = fallbackMsg;
+                        ShowToast(fallbackMsg);
+                    }
                 }
-                else
-                {
-                    const string fallbackMsg = "Could not write save file — local profile synced.";
-                    if (_pauseStatusText != null) _pauseStatusText.text = fallbackMsg;
-                    ShowToast(fallbackMsg);
-                }
-            });
+            );
             var svRt = saveBtn.GetComponent<RectTransform>();
-            svRt.anchoredPosition = new Vector2(0f, 16f);
-            svRt.sizeDelta = new Vector2(360f, 48f);
+            svRt.anchorMin = new Vector2(0.5f, 1f);
+            svRt.anchorMax = new Vector2(0.5f, 1f);
+            svRt.pivot = new Vector2(0.5f, 0.5f);
+            svRt.anchoredPosition = new Vector2(119f, -260f);
 
-            var resetBtn = CreateButton("PauseResetProgressBtn", window, "RESET PROGRESS (START AT ZERO)", new Color(0.66f, 0.30f, 0.14f), 16, () =>
-            {
-                TeksGameModeManager.Instance?.ExitActiveMode(true);
-                PlayerInventory.Instance?.ResetProgressToZero();
-                BarangayCourtBuilder.Instance?.RefreshAreaGates();
-                BarangayCourtBuilder.Instance?.RefreshHiddenCardStates();
-                if (PlayerController.Instance != null)
+            // 2b. Full-Width How To Play Button
+            var howToPlayBtn = CreateStyledMenuButton(
+                "PauseHowToPlayBtn",
+                window,
+                "HOW TO PLAY",
+                new Color(0.16f, 0.22f, 0.34f),
+                new Color(0.95f, 0.76f, 0.24f),
+                new Vector2(0f, -318f),
+                new Vector2(464f, 46f),
+                15,
+                null,
+                () =>
                 {
-                    PlayerController.Instance.TeleportForMatch(
-                        new Vector3(24.8f, 0f, 5.2f),
-                        Quaternion.Euler(0f, -145f, 0f));
+                    _openedHowToPlayFromPause = true;
+                    _pauseModal.SetActive(false);
+                    if (_howToPlayModal != null) _howToPlayModal.SetActive(true);
+                    SyncPlayerMovementLock();
+                },
+                accentBarColor: new Color(0.95f, 0.76f, 0.24f)
+            );
+            var htpRt = howToPlayBtn.GetComponent<RectTransform>();
+            htpRt.anchorMin = new Vector2(0.5f, 1f);
+            htpRt.anchorMax = new Vector2(0.5f, 1f);
+            htpRt.pivot = new Vector2(0.5f, 0.5f);
+            htpRt.anchoredPosition = new Vector2(0f, -318f);
+
+            // 3. Divider Line
+            var divider = CreateRoundedPanel("PauseDivider", window, new Color(0.24f, 0.34f, 0.50f, 0.72f), new Vector2(464f, 2f));
+            divider.anchorMin = new Vector2(0.5f, 1f);
+            divider.anchorMax = new Vector2(0.5f, 1f);
+            divider.pivot = new Vector2(0.5f, 0.5f);
+            divider.anchoredPosition = new Vector2(0f, -358f);
+            divider.GetComponent<Image>().raycastTarget = false;
+
+            // 4. Return to Main Menu
+            var mainMenuBtn = CreateStyledMenuButton(
+                "PauseMainMenuBtn",
+                window,
+                "RETURN TO MAIN MENU",
+                new Color(0.28f, 0.36f, 0.52f),
+                new Color(0.54f, 0.66f, 0.86f),
+                new Vector2(0f, -396f),
+                new Vector2(464f, 46f),
+                16,
+                null,
+                () =>
+                {
+                    PlayerInventory.Instance?.SaveToDisk();
+                    TeksGameModeManager.Instance?.ExitActiveMode(true);
+                    ShowMainMenu();
                 }
-                CloseAllModals();
-                RefreshAllUI();
-                ShowToast("Progress reset to ZERO! Basketball Court, Old Neighborhood & Fiesta Arena are now LOCKED.");
-            });
-            var rstRt = resetBtn.GetComponent<RectTransform>();
-            rstRt.anchoredPosition = new Vector2(0f, -46f);
-            rstRt.sizeDelta = new Vector2(360f, 48f);
-
-            var mainMenuBtn = CreateButton("PauseMainMenuBtn", window, "RETURN TO MAIN MENU", new Color(0.36f, 0.42f, 0.56f), 17, () =>
-            {
-                PlayerInventory.Instance?.SaveToDisk();
-                TeksGameModeManager.Instance?.ExitActiveMode(true);
-                ShowMainMenu();
-            });
+            );
             var mRt = mainMenuBtn.GetComponent<RectTransform>();
-            mRt.anchoredPosition = new Vector2(0f, -108f);
-            mRt.sizeDelta = new Vector2(360f, 48f);
+            mRt.anchorMin = new Vector2(0.5f, 1f);
+            mRt.anchorMax = new Vector2(0.5f, 1f);
+            mRt.pivot = new Vector2(0.5f, 0.5f);
+            mRt.anchoredPosition = new Vector2(0f, -396f);
 
-            var exitBtn = CreateButton("PauseExitBtn", window, "EXIT GAME", new Color(0.74f, 0.20f, 0.22f), 17, OnExitGameClicked);
+            // 5. Exit Game
+            var exitBtn = CreateStyledMenuButton(
+                "PauseExitBtn",
+                window,
+                "EXIT GAME",
+                new Color(0.74f, 0.19f, 0.22f),
+                new Color(1.0f, 0.48f, 0.50f),
+                new Vector2(0f, -454f),
+                new Vector2(464f, 46f),
+                16,
+                null,
+                OnExitGameClicked
+            );
             var eRt = exitBtn.GetComponent<RectTransform>();
-            eRt.anchoredPosition = new Vector2(0f, -170f);
-            eRt.sizeDelta = new Vector2(360f, 48f);
+            eRt.anchorMin = new Vector2(0.5f, 1f);
+            eRt.anchorMax = new Vector2(0.5f, 1f);
+            eRt.pivot = new Vector2(0.5f, 0.5f);
+            eRt.anchoredPosition = new Vector2(0f, -454f);
+
+            // Footer Hint
+            var footerHint = CreateText("PauseFooterHint", window, "Press [ESC] anytime to resume  •  Auto-save enabled", 12, FontStyle.Italic, new Color(0.58f, 0.70f, 0.86f), TextAnchor.MiddleCenter);
+            footerHint.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            footerHint.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            footerHint.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            footerHint.rectTransform.anchoredPosition = new Vector2(0f, -514f);
+            footerHint.rectTransform.sizeDelta = new Vector2(464f, 24f);
 
             _pauseModal.SetActive(false);
         }
@@ -2198,9 +2938,23 @@ namespace TeksMaster.UI
             CloseAllModals();
             if (next)
             {
-                if (_pauseStatusText != null && PlayerInventory.Instance != null)
+                if (PlayerInventory.Instance != null)
                 {
-                    _pauseStatusText.text = $"Profile: {PlayerInventory.Instance.PlayerNickname}  •  {PlayerInventory.Instance.Coins:N0} Coins  |  {PlayerInventory.Instance.Gems:N0} Gems";
+                    var inv = PlayerInventory.Instance;
+                    if (_pauseAvatarImg != null)
+                    {
+                        _pauseAvatarImg.sprite = CharacterResourceGenerator.GetCharacterPortraitSprite(inv.SelectedCharacterType);
+                    }
+                    if (_pauseProfileNameText != null)
+                    {
+                        _pauseProfileNameText.text = $"{inv.PlayerNickname.ToUpper()}  •  {inv.GetBarangayRankTitle()}";
+                    }
+                    if (_pauseStatusText != null)
+                    {
+                        int ownedCount = inv.OwnedCards != null ? inv.OwnedCards.Count : 0;
+                        int totalCards = TeksDatabase.AllCards != null ? TeksDatabase.AllCards.Count : 41;
+                        _pauseStatusText.text = $"{inv.Coins:N0} Coins  •  {inv.Gems:N0} Gems  •  {ownedCount}/{totalCards} Cards";
+                    }
                 }
                 _pauseModal.SetActive(true);
                 SyncPlayerMovementLock();
@@ -2741,6 +3495,12 @@ namespace TeksMaster.UI
                 return;
             }
 
+            if (_howToPlayModal != null && _howToPlayModal.activeSelf && _openedHowToPlayFromPause)
+            {
+                CloseHowToPlayModal();
+                return;
+            }
+
             if (IsAnySubModalOpen())
             {
                 CloseAllModals();
@@ -2766,12 +3526,15 @@ namespace TeksMaster.UI
                    (_profileModal != null && _profileModal.activeSelf) ||
                    (_hiddenCardRevealModal != null && _hiddenCardRevealModal.activeSelf) ||
                    (_exitConfirmModal != null && _exitConfirmModal.activeSelf) ||
-                   (_cardPickerModal != null && _cardPickerModal.activeSelf);
+                   (_cardPickerModal != null && _cardPickerModal.activeSelf) ||
+                   (_characterSelectModal != null && _characterSelectModal.activeSelf) ||
+                   (_howToPlayModal != null && _howToPlayModal.activeSelf);
         }
 
         private void CloseAllModals()
         {
             _openedSettingsFromPause = false;
+            _openedHowToPlayFromPause = false;
             CloseSellConfirmModal();
             CloseCardPickerModal();
 
@@ -2784,11 +3547,14 @@ namespace TeksMaster.UI
             if (_profileModal != null) _profileModal.SetActive(false);
             if (_hiddenCardRevealModal != null) _hiddenCardRevealModal.SetActive(false);
             if (_exitConfirmModal != null) _exitConfirmModal.SetActive(false);
+            if (_characterSelectModal != null) _characterSelectModal.SetActive(false);
+            if (_howToPlayModal != null) _howToPlayModal.SetActive(false);
 
             if (_openedSubModalFromStartScreen)
             {
                 _openedSubModalFromStartScreen = false;
                 if (_startScreenRoot != null) _startScreenRoot.SetActive(true);
+                RefreshTitlePlayerStrip();
                 if (Camera.main != null)
                 {
                     var camFollow = Camera.main.GetComponent<CameraFollowController>();
@@ -2810,6 +3576,11 @@ namespace TeksMaster.UI
         {
             bool inMatch = TeksMatchManager.Instance != null && TeksMatchManager.Instance.State != MatchState.Idle;
             bool modalOpen = IsAnyModalOpen();
+            bool onTitleFlow = (_startScreenRoot != null && _startScreenRoot.activeSelf) || _openedSubModalFromStartScreen;
+            if (_gameplayHudRoot != null)
+            {
+                _gameplayHudRoot.SetActive(!onTitleFlow);
+            }
             if (_missionTrackerPanel != null)
             {
                 _missionTrackerPanel.SetActive(!inMatch && !modalOpen);
